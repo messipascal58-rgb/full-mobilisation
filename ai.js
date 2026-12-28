@@ -1,0 +1,118 @@
+// COMPUTER PLAYER. Uses the same commands and the same fog of war as a person at every level.
+(function (root) {
+const C = typeof module !== 'undefined' ? require('./data.js') : root.CFG, S = typeof module !== 'undefined' ? require('./sim.js') : root.SIM;
+const { UNITS, BLDS, RES, N, TPS, RESEARCH } = C, hyp = (x, y) => Math.sqrt(x * x + y * y);
+const val = u => { const c = UNITS[u.type].cost; return ((c.food || 0) + (c.steel || 0) + (c.oil || 0) * 1.2 + (c.tech || 0) * 1.4) * (.4 + .6 * u.hp / u.max); };
+
+function AI(G, P) {
+  const L = C.LEVELS[P.ai], p = P.id; if ((G.tick + p * 5) % L.think) return;
+  const M = P.mem; if (!M.init) { Object.assign(M, { init: 1, mode: 'mass', wave: 0, next: L.first * 60 * TPS, foe: {}, scoutI: 0, foeHome: { x: N - P.home.x, y: N - P.home.y } }); }
+  const me = G.units.filter(u => u.p === p), workers = me.filter(u => u.type === 'worker'), army = me.filter(u => u.type !== 'worker' && u.id !== M.scout);
+  const mine = G.blds.filter(b => b.p === p), f = p ? -1 : 1, cmd = c => S.exec(G, p, c), n = t => mine.filter(b => b.type === t).length;
+  const foes = G.units.filter(u => u.p !== p && S.canSee(G, p, u));
+  for (const k in M.foe) M.foe[k] *= .985; for (const u of foes) { const c = u.type === 'worker' ? 'w' : u.cls; M.foe[c] = Math.max(M.foe[c] || 0, foes.filter(v => v.type !== 'worker' && v.cls === u.cls).length); }
+  if (L.idle && S.rnd(G) < L.idle * .5) return armyThink();
+
+  /* economy */
+  const queuedW = mine.reduce((s, b) => s + b.q.filter(q => q.type === 'worker').length, 0), wantW = Math.min(L.workers, 10 + G.tick / 90);
+  if (workers.length + queuedW < wantW && queuedW < 2) cmd({ t: 'train', type: 'worker' });
+  const weight = { food: P.age < 3 ? 1.1 : .95, steel: P.age < 2 ? 1.5 : 2.1, oil: P.age < 2 ? .35 : 1, tech: P.age < 2 ? .15 : .5 }, near = {};
+  for (const k of RES) { near[k] = G.nodes.some(e => e.kind === k && P.exp[S.cellOf(e.cx, e.cy)] && mine.some(b => (b.type === 'hq' || b.type === 'depot') && hyp(b.cx - e.cx, b.cy - e.cy) < 16)); }
+  const tot = {}; let sum = 0; for (const k of RES) { tot[k] = near[k] ? weight[k] / (1 + (P.res[k] / 450) ** 2) : 0; sum += tot[k]; }
+  const cnt = { food: 0, steel: 0, oil: 0, tech: 0 }; workers.forEach(u => { if (u.o.t === 'gather') { const e = G.byId.get(u.o.id); if (e) cnt[e.kind]++; } });
+  const by = RES.slice().sort((a, b) => (cnt[a] - tot[a] / sum * workers.length) - (cnt[b] - tot[b] / sum * workers.length));
+  const send = (u, k) => { const e = S.findNode(G, u, k); if (e) { cmd({ t: 'gather', ids: [u.id], id: e.id }); cnt[k]++; } };
+  for (const u of workers) if (u.o.t === 'idle') send(u, by[0]);
+  if (sum && cnt[by[3]] - tot[by[3]] / sum * workers.length > 1.6) { const u = workers.find(u => u.o.t === 'gather' && !u.carry && (G.byId.get(u.o.id) || {}).kind === by[3]); if (u) send(u, by[0]); }
+
+  /* what to build next */
+  const pending = mine.filter(b => !b.done); let goal = null; const sites = pending.filter(b => !BLDS[b.type].dmg && !BLDS[b.type].line).length;
+  for (const b of mine) if ((!b.done || (b.hp < b.max * .7 && G.tick - (b.hitT || 0) > 60)) && !workers.some(u => u.o.t === 'build' && (u.o.id === b.id || (u.o.then || []).includes(b.id)))) { const w = workers.filter(u => u.o.t !== 'build').sort((a, c) => hyp(a.x - b.cx, a.y - b.cy) - hyp(c.x - b.cx, c.y - b.cy))[0]; if (w) cmd({ t: 'assist', ids: [w.id], id: b.id }); }
+  const make = pending.reduce((s, b) => s + Math.max(0, BLDS[b.type].power), P.make), use = pending.reduce((s, b) => s + Math.max(0, -BLDS[b.type].power), P.use);
+  const want = (t, c) => !goal && c && !S.lockReason(G, p, 'b', t).match(/^Needs|Limit/) && (goal = ['b', t]);
+  const tryR = (k, c) => !goal && c && (!S.lockReason(G, p, 'r', k) || S.lockReason(G, p, 'r', k).startsWith('Not')) && (goal = ['r', k]);
+  const T = G.tick / TPS, uq = P.c.building;
+  want('power', n('power') === 0 || make - use < 18 && !pending.some(b => b.type === 'power'));
+  want('barracks', !n('barracks'));
+  want('depot', T > 70 && needDepot() && n('depot') < 7);
+  want('factory', !n('factory') && !n('mega'));
+  tryR('age2', P.has.barracks && workers.length > (P.ai === 'easy' ? 9 : 12));
+  const F0 = M.foe, guns = mine.filter(b => BLDS[b.type].dmg).length, gun = P.age < 2 ? 'mg' : (F0.air || 0) > 1.5 && n('sam') < 2 ? 'sam' : (F0.veh || 0) > (F0.inf || 0) && n('atgun') < 3 ? 'atgun' : P.age > 2 && n('railt') < 2 ? 'railt' : n('mg') < 2 ? 'mg' : 'turret';
+  want('tower', T > 170 && !n('tower') && P.ai !== 'easy');
+  want(gun, T > 200 && guns < 1);
+  want('bunker', T > 300 && !n('bunker') && P.ai !== 'easy');
+  want('lab', !n('lab'));
+  want(uq, P.country !== 'usa' && !n(uq) && n('lab'));
+  tryR('weapons', P.up.weapons < 1 && P.has.lab);
+  want('airfield', !n('airfield') && n('lab') && P.ai !== 'easy');
+  want(uq, !n(uq) && n('lab'));
+  tryR('gather', P.up.gather < 1 && P.ai !== 'easy');
+  tryR('age3', T > (P.ai === 'easy' ? 540 : 330));
+  want('barracks', n('barracks') < 2 && P.ai !== 'easy');
+  want(gun, guns < L.turrets + (P.age > 2 ? 2 : 0));
+  want('minef', P.age > 1 && P.ai !== 'easy' && !n('minef') && G.mines.filter(m => m.p === p).length < 4);
+  want('dome', P.age > 2 && !n('dome') && P.ai === 'hard');
+  want('factory', n('factory') + n('mega') < 2 && P.ai !== 'easy');
+  tryR('armour', P.up.armour < 2); tryR('weapons', P.up.weapons < 3);
+  want('silo', P.age > 2 && !n('silo'));
+  tryR('armour', P.up.armour < 3); tryR('gather', P.up.gather < 2);
+  want('factory', n('factory') + n('mega') < 3 && P.res.steel > 700);
+  if (P.ai === 'hard' && P.age > 1 && P.res.steel > 420 && (M.lines | 0) < 2 && G.tick > (M.lineT || 0)) { const k = M.lines | 0, a = k ? 13 : 12, cx = Math.round(P.home.x + f * a), cy = Math.round(P.home.y - f * a); cmd({ t: 'line', type: k ? 'wire' : 'trap', x0: cx - 4, y0: cy - 4, x1: cx + 4, y1: cy + 4 }); M.lines = k + 1; M.lineT = G.tick + 600; }
+  for (const b of mine) if (b.type === 'bunker' && b.done && (b.in || []).length < 3 && M.mode !== 'attack') { const g = army.filter(u => (u.type === 'rifle' || u.type === 'rocket') && u.o.t === 'idle').slice(0, 1).map(u => u.id); if (g.length) cmd({ t: 'enter', ids: g, id: b.id }); }
+  let reserve = null;
+  if (goal) { const cost = goal[0] === 'b' ? BLDS[goal[1]].cost : RESEARCH[goal[1]].cost;
+    if (RES.every(k => (cost[k] || 0) <= P.res[k])) { if (goal[0] === 'r') cmd({ t: 'research', type: goal[1] }); else if (sites < (P.ai === 'hard' ? 3 : 2)) { const s = spot(goal[1]); if (s) cmd({ t: 'place', type: goal[1], x: s[0], y: s[1] }); } }
+    else reserve = cost; }
+
+  /* train an army that counters what we have seen */
+  const F = M.foe, fv = (F.veh || 0) + 1, fi = (F.inf || 0) + 1, fa = F.air || 0, all = fv + fi + fa, have = t => me.filter(u => u.type === t).length + mine.reduce((s, b) => s + b.q.filter(q => q.type === t).length, 0);
+  const late = P.age > 2 ? .5 : 1, W = { grenadier: .35 + fi / all * .4, shield: .3, sniper: .1 + fi / all * .35, flamer: .2 + fi / all * .4, engineer: P.ai === 'easy' ? 0 : have('tank') + have('exo') + have('siege') > 2 ? .15 : 0, caller: .16, gunner: .4 + fi / all * .4, jump: .4, rail: .25 + fv / all * .8, exo: .6 + fi / all * .8, fighter: fa ? .2 + fa / all * 1.6 : .03, rifle: (.9 + fi / all * .8) * late, rocket: .5 + fv / all * 1.4 + fa / all * 1.2, scout: .12, tank: 1.6 + fi / all, artillery: .5, aa: fa ? .3 + fa / all * 2.2 : .05, heli: .5 + fv / all * .5 - (F.air ? .1 : 0), jet: .5, bomber: .6, siege: 1.5, medic: P.ai === 'easy' ? 0 : have('rifle') + have('rocket') > 5 ? .22 : 0, hacker: .15 + fv / all * .5 };
+  const under = foes.some(u => mine.some(b => hyp(b.cx - u.x, b.cy - u.y) < 12)), av = army.reduce((s, u) => s + val(u), 0);
+  const spare = k => P.res[k] - (reserve && !under && av > 350 + T * (P.ai === 'easy' ? .7 : 1.5) ? (reserve[k] || 0) : 0);
+  const opts = C.TRAIN_ORDER.filter(t => W[t] && (!UNITS[t].only || UNITS[t].only === P.country) && !S.lockReason(G, p, 'u', t) && RES.every(k => (UNITS[t].cost[k] || 0) <= spare(k)))
+    .map(t => [(have(t) * UNITS[t].pop + .5) / W[t], t]).sort((a, b) => a[0] - b[0]);
+  let made = 0; for (const [, t] of opts) { const ms = S.makers(G, p, t).filter(b => b.q.length < L.maxQ * (b.type === 'mega' ? 2 : 1)); if (ms.length) { cmd({ t: 'train', type: t, id: ms[0].id }); if (++made >= (P.ai === 'hard' ? 3 : 2)) break; } }
+
+  /* swap what we have too much of for what we lack */
+  if (T > 240) { const o = RES.slice().sort((a, b) => P.res[a] - P.res[b]), hi = o[3], lo = o[0]; const keep = reserve ? reserve[hi] || 0 : 0; if (P.res[hi] - keep > 600 && P.res[lo] < 200) for (let i = 0; i < (P.ai === 'easy' ? 1 : 3); i++) cmd({ t: 'trade', from: hi, to: lo }); }
+
+  /* superweapon: hit the richest thing we know about */
+  if (P.ready) { let b = null, bs = 0; for (const e of G.blds) if (e.p !== p && e.seen[p]) { let s = 0; for (const o of G.blds) if (o.p !== p && o.seen[p] && hyp(o.cx - e.cx, o.cy - e.cy) < 5) s += o.type === 'hq' ? 6 : o.type === 'wall' ? .1 : 2; if (s > bs) { bs = s; b = e; } } if (b) cmd({ t: 'super', x: b.cx, y: b.cy }); }
+  armyThink();
+
+  function needDepot() {   // a resource patch we use or need that is far from a drop-off
+    let best = null, bs = 1e9; for (const e of G.nodes) { if (!P.exp[S.cellOf(e.cx, e.cy)]) continue; const d = S.nearDrop(G, p, e.cx, e.cy); if (!d) continue; const dd = hyp(d.cx - e.cx, d.cy - e.cy), pend = pending.some(b => b.type === 'depot' && hyp(b.cx - e.cx, b.cy - e.cy) < 8); if (pend || dd < 7.5) continue;
+      if (dd > 16 && near[e.kind] && !(T > 420 && P.ai !== 'easy')) continue; if (foes.some(u => hyp(u.x - e.cx, u.y - e.cy) < 10)) continue; if (hyp(e.cx - M.foeHome.x, e.cy - M.foeHome.y) < 40) continue;
+      const s = hyp(e.cx - P.home.x, e.cy - P.home.y); if (s < bs) { bs = s; best = e; } } M.depotAt = best; return best; }
+  function spot(type) {
+    const z = BLDS[type].size, H = P.home; let best = null, bs = 1e9; let ox = H.x, oy = H.y, R = 16, gap = 1;
+    if (type === 'depot') { ox = M.depotAt.cx; oy = M.depotAt.cy; R = 5; gap = 0; } const def = BLDS[type].dmg || ['bunker', 'tower', 'minef'].includes(type); if (def) { const k = mine.filter(b => BLDS[b.type].dmg || b.type === 'bunker' || b.type === 'tower').length; ox = H.x + f * (8 + (k % 3)) + (k % 2 ? 4 * f : 0); oy = H.y - f * 9 + (k % 2 ? 4 * f : 0) - (k % 3) * f; R = 7; gap = 0; }
+    for (let y = Math.round(oy - R); y <= oy + R; y++) for (let x = Math.round(ox - R); x <= ox + R; x++) { if (!S.canPlace(G, p, type, x, y)) continue; const cx = x + z / 2, cy = y + z / 2; let d = hyp(cx - ox, cy - oy);
+      if (type === 'depot') { d = Math.abs(d - 3.2) + hyp(cx - H.x, cy - H.y) * .02; if (hyp(cx - ox, cy - oy) < 2.6) continue; } else if (!def) { if (d < 4.8) continue; let bad = false;
+        for (const e of G.nodes) { if (hyp(e.cx - cx, e.cy - cy) < z / 2 + 2.4) { bad = true; break; } const t = ((cx - H.x) * (e.cx - H.x) + (cy - H.y) * (e.cy - H.y)) / ((e.cx - H.x) ** 2 + (e.cy - H.y) ** 2); if (t > 0 && t < 1 && hyp(e.cx - H.x, e.cy - H.y) < 16 && hyp(H.x + (e.cx - H.x) * t - cx, H.y + (e.cy - H.y) * t - cy) < z / 2 + .7) { bad = true; break; } } if (bad) continue; d += ((cx - H.x) * -f + (cy - H.y) * f) * .15 * (type === 'silo' || type === 'lab' ? -1 : 0); }
+      if (gap) { let bad = false; for (let j = -1; j <= z && !bad; j++) for (let i = -1; i <= z; i++) { const c = (y + j) * N + x + i; if (G.occ[c]) { bad = true; break; } } if (bad) continue; }
+      if (d < bs) { bs = d; best = [x, y]; } } return best; }
+
+  function armyThink() {
+    const T = G.tick / TPS, H = P.home, home = { x: H.x + f * 9, y: H.y - f * 9 };
+    if (!M.scout || !G.byId.get(M.scout)) { const s = me.find(u => u.type === 'scout') || (T > 60 && T < 200 && me.find(u => u.type === 'rifle')); M.scout = s ? s.id : 0; }
+    const sc = M.scout && G.byId.get(M.scout); if (sc && sc.o.t === 'idle') { const pts = [[12, 42], [38, 55], [N - 50, N - 85], [55, 85], [57, 40], [N - 15, 52], [60, 20], [N - 14, 40]].map(([x, y]) => p ? [N - x, N - y] : [x, y]); const q = pts[M.scoutI++ % pts.length]; cmd({ t: 'move', ids: [sc.id], x: q[0], y: q[1] }); }
+    if (!army.length) { M.mode = 'mass'; return; }
+    const ids = army.map(u => u.id), av = army.reduce((s, u) => s + val(u), 0), cnt = army.reduce((s, u) => s + UNITS[u.type].pop, 0);
+    let threat = null, td = 1e9, tv = 0; for (const u of foes) { if (!UNITS[u.type].range) continue; for (const b of mine) { const d = hyp(b.cx - u.x, b.cy - u.y); if (d < 13) { tv += val(u); if (d < td) { td = d; threat = u; } break; } } }
+    if (threat) { const near = army.filter(u => hyp(u.x - threat.x, u.y - threat.y) < (M.mode === 'attack' ? 30 : 99)); const go = near.filter(u => !u.tgt && u.o.t !== 'attack').map(u => u.id); if (go.length) cmd({ t: 'amove', ids: go, x: threat.x, y: threat.y }); if (M.mode !== 'attack') return; }
+    const late = T > 960, need = Math.min(late ? 34 : 60, L.wave + M.wave * L.grow);
+    if (M.mode === 'mass') { const far = army.filter(u => u.o.t === 'idle' && hyp(u.x - home.x, u.y - home.y) > 8).map(u => u.id); if (far.length) cmd({ t: 'move', ids: far, x: home.x, y: home.y });
+      if ((cnt >= need || P.pop > 88) && G.tick > M.next) { M.mode = 'attack'; M.start = av; M.wave++; M.t0 = G.tick; } else return; }
+    if (M.mode === 'attack') {
+      let cx = 0, cy = 0; army.forEach(u => { cx += u.x; cy += u.y; }); cx /= army.length; cy /= army.length;
+      let e = null, bd = 1e9; for (const b of G.blds) if (b.p !== p && b.seen[p] && b.type !== 'wall') { const d = hyp(b.cx - cx, b.cy - cy) * (b.type === 'hq' ? .75 : 1); if (d < bd) { bd = d; e = b; } }
+      const tx = e ? e.cx : M.foeHome.x, ty = e ? e.cy : M.foeHome.y;
+      const ev = foes.filter(u => UNITS[u.type].range && hyp(u.x - cx, u.y - cy) < 15).reduce((s, u) => s + val(u), 0) + G.blds.filter(b => b.p !== p && BLDS[b.type].dmg && b.seen[p] && hyp(b.cx - cx, b.cy - cy) < 12).length * 150;
+      const lv = army.filter(u => hyp(u.x - cx, u.y - cy) < 15).reduce((s, u) => s + val(u), 0);
+      if ((!late && ev > lv * 1.7 && av < M.start * .75) || av < M.start * (late ? .15 : .3)) { M.mode = 'mass'; M.next = G.tick + L.gap * TPS; cmd({ t: 'move', ids, x: home.x, y: home.y }); return; }
+      const idle = army.filter(u => u.o.t === 'idle' && !u.tgt || (u.o.t === 'move' && G.tick - M.t0 < L.think * 2)).map(u => u.id); if (idle.length) cmd({ t: 'amove', ids: idle, x: tx, y: ty }); }
+  }
+}
+root.AI = AI; if (typeof module !== 'undefined') module.exports = AI;
+})(typeof self !== 'undefined' ? self : globalThis);
