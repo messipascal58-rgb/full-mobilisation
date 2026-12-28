@@ -41,12 +41,12 @@ function AI(G, P) {
   want('tower', T > 170 && !n('tower') && P.ai !== 'easy');
   want(gun, T > 200 && guns < 1);
   want('bunker', T > 300 && !n('bunker') && P.ai !== 'easy');
+  tryR('gather', P.up.gather < 1 && P.ai !== 'easy' && P.has.depot); tryR('train', P.up.train < 1 && P.ai !== 'easy' && P.age > 1); tryR('forts', P.up.forts < 1 && P.ai === 'hard' && P.age > 1 && guns > 1);
   want('lab', !n('lab'));
   want(uq, P.country !== 'usa' && !n(uq) && n('lab'));
   tryR('weapons', P.up.weapons < 1 && P.has.lab);
   want('airfield', !n('airfield') && n('lab') && P.ai !== 'easy');
   want(uq, !n(uq) && n('lab'));
-  tryR('gather', P.up.gather < 1 && P.ai !== 'easy');
   tryR('age3', T > (P.ai === 'easy' ? 540 : 330));
   want('barracks', n('barracks') < 2 && P.ai !== 'easy');
   want(gun, guns < L.turrets + (P.age > 2 ? 2 : 0));
@@ -55,7 +55,7 @@ function AI(G, P) {
   want('factory', n('factory') + n('mega') < 2 && P.ai !== 'easy');
   tryR('armour', P.up.armour < 2); tryR('weapons', P.up.weapons < 3);
   want('silo', P.age > 2 && !n('silo'));
-  tryR('armour', P.up.armour < 3); tryR('gather', P.up.gather < 2);
+  tryR('armour', P.up.armour < 3); tryR('gather', P.up.gather < 3 && P.has.depot); tryR('train', P.up.train < (P.ai === 'easy' ? 1 : 3)); tryR('forts', P.up.forts < (P.ai === 'easy' ? 1 : 2));
   want('factory', n('factory') + n('mega') < 3 && P.res.steel > 700);
   if (P.ai === 'hard' && P.age > 1 && P.res.steel > 420 && (M.lines | 0) < 2 && G.tick > (M.lineT || 0)) { const k = M.lines | 0, a = k ? 13 : 12, cx = Math.round(P.home.x + f * a), cy = Math.round(P.home.y - f * a); cmd({ t: 'line', type: k ? 'wire' : 'trap', x0: cx - 4, y0: cy - 4, x1: cx + 4, y1: cy + 4 }); M.lines = k + 1; M.lineT = G.tick + 600; }
   for (const b of mine) if (b.type === 'bunker' && b.done && (b.in || []).length < 3 && M.mode !== 'attack') { const g = army.filter(u => (u.type === 'rifle' || u.type === 'rocket') && u.o.t === 'idle').slice(0, 1).map(u => u.id); if (g.length) cmd({ t: 'enter', ids: g, id: b.id }); }
@@ -66,7 +66,7 @@ function AI(G, P) {
 
   /* train an army that counters what we have seen */
   const F = M.foe, fv = (F.veh || 0) + 1, fi = (F.inf || 0) + 1, fa = F.air || 0, all = fv + fi + fa, have = t => me.filter(u => u.type === t).length + mine.reduce((s, b) => s + b.q.filter(q => q.type === t).length, 0);
-  const late = P.age > 2 ? .5 : 1, W = { grenadier: .35 + fi / all * .4, shield: .3, sniper: .1 + fi / all * .35, flamer: .2 + fi / all * .4, engineer: P.ai === 'easy' ? 0 : have('tank') + have('exo') + have('siege') > 2 ? .15 : 0, caller: .16, gunner: .4 + fi / all * .4, jump: .4, rail: .25 + fv / all * .8, exo: .6 + fi / all * .8, fighter: fa ? .2 + fa / all * 1.6 : .03, rifle: (.9 + fi / all * .8) * late, rocket: .5 + fv / all * 1.4 + fa / all * 1.2, scout: .12, tank: 1.6 + fi / all, artillery: .5, aa: fa ? .3 + fa / all * 2.2 : .05, heli: .5 + fv / all * .5 - (F.air ? .1 : 0), jet: .5, bomber: .6, siege: 1.5, medic: P.ai === 'easy' ? 0 : have('rifle') + have('rocket') > 5 ? .22 : 0, hacker: .15 + fv / all * .5 };
+  const late = P.age > 2 ? .5 : 1, W = { grenadier: .35 + fi / all * .4, shield: .3, sniper: .1 + fi / all * .35, flamer: .2 + fi / all * .4, engineer: P.ai === 'easy' ? 0 : have('tank') + have('exo') + have('siege') > 2 ? .15 : 0, caller: .16, gunner: .4 + fi / all * .4, jump: .4, rail: .25 + fv / all * .8, exo: .6 + fi / all * .8, fighter: fa ? .2 + fa / all * 1.6 : .03, rifle: (.9 + fi / all * .8) * late, rocket: .5 + fv / all * 1.4 + fa / all * 1.2, scout: .12, tank: 1.6 + fi / all, artillery: .5, aa: fa ? .3 + fa / all * 2.2 : .05, heli: .5 + fv / all * .5 - (F.air ? .1 : 0), jet: .5, bomber: .6, hound: .22, titan: P.ai === 'easy' ? .5 : 1.6, siege: 1.5, medic: P.ai === 'easy' ? 0 : have('rifle') + have('rocket') > 5 ? .22 : 0, hacker: .15 + fv / all * .5 };
   const under = foes.some(u => mine.some(b => hyp(b.cx - u.x, b.cy - u.y) < 12)), av = army.reduce((s, u) => s + val(u), 0);
   const spare = k => P.res[k] - (reserve && !under && av > 350 + T * (P.ai === 'easy' ? .7 : 1.5) ? (reserve[k] || 0) : 0);
   const opts = C.TRAIN_ORDER.filter(t => W[t] && (!UNITS[t].only || UNITS[t].only === P.country) && !S.lockReason(G, p, 'u', t) && RES.every(k => (UNITS[t].cost[k] || 0) <= spare(k)))
