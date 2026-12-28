@@ -11,7 +11,9 @@ A 3D real-time strategy game that runs in the browser, on phone or computer. Pic
 | `data.js` | All settings: countries, units, buildings, costs and match-ups |
 | `sim.js` | The rules of the game |
 | `ai.js` | The computer player |
-| `models.js` | The 3D models |
+| `models.js` | The 3D vehicles, aircraft and buildings |
+| `people.js` | The soldiers and how they move |
+| `tex/` | Textures for ground, buildings, cloth, metal, plants, smoke and fire |
 | `view.js` | Graphics, map and effects |
 | `ui.js` | Menus and controls |
 | `sound.js` | Music and sound effects |

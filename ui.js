@@ -215,7 +215,8 @@ function events() { for (const e of G.ev) { if (e.t === 'raze' && e.ty === 'hq')
     if (e.t === 'scouted' && e.p === 0) { toast('Scout is coming home: nothing safe left to explore', 3); A.play('built'); }
     if (e.t === 'built' && e.p === 0) { A.play('built', 1, .3); if (!BLDS[e.ty].line) toast(`${BLDS[e.ty].name} finished`, 1.6); } if (e.t === 'alarm' && e.p === 0) { alarmP = { x: e.x, y: e.y, t: 5 }; A.play('alarm'); A.say('Base under attack', true); toast('Your base is under attack', 3); }
     if (e.t === 'age') { if (e.p === 0) { A.play('age'); A.say(C.AGES[e.age] + ' age reached', true); toast(`${C.AGES[e.age]} age reached. New units and buildings unlocked`, 4); photo(e.age); buildCards(); } else toast(`The enemy has reached the ${C.AGES[e.age]} age`, 3); } if (e.t === 'upgraded' && e.p === 0) { A.play('built'); toast(C.RESEARCH[e.k].name + ' ready'); } if (e.t === 'superready') { A.play('siren'); const n = G.players[e.p].c.superName; A.say(e.p ? 'Warning. Enemy superweapon ready' : 'Superweapon ready', true); toast(e.p ? `Warning: enemy ${low(n)} is ready` : `${n} ready to launch`, 4); } if (e.t === 'super') { A.play('siren'); toast(e.p ? `Enemy ${low(G.players[1].c.superName)} incoming` : 'Launched', 3); if (e.p) { A.say('Incoming', true); alarmP = { x: e.x, y: e.y, t: 5 }; } } } G.ev.length = 0; }
-function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t; if (document.hidden || !G || window.HOLD) return; run(dt); }
+let lastSeen = 0;
+function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t; if (document.hidden || !G || window.HOLD) return; if (!demo && !paused && t - lastSeen < 400 && V.watch((t - lastSeen) / 1000)) toast('Lowering the graphics a little to keep the game smooth', 3); lastSeen = t; run(dt); }
 function run(dt) {
   if (!paused && !ended) { if (demo && G.tick < 3300) { for (let i = 0; i < 9; i++) S.step(G), G.ev.length > 400 && (G.ev.length = 0); events(); acc = 0; } else { acc += dt * speed * C.TPS; let n = 0; while (acc >= 1 && n < 5) { S.step(G); acc--; n++; events(); } if (n === 5) acc = 0; } if (G.over && !ended) { if (demo) newGame(true); else finish(); } }
   if (demo) { const q = performance.now() / 1000; V.cam.x += (26 + Math.sin(q * .07) * 9 - V.cam.x) * .02; V.cam.z += (69 + Math.cos(q * .05) * 7 - V.cam.z) * .02; V.cam.yaw = Math.sin(q * .04) * .35; }
@@ -233,7 +234,8 @@ $('go').onclick = () => { A.start(); A.play('place'); $('menu').hidden = true; n
 document.querySelectorAll('[data-set]').forEach(i => { const k = i.dataset.set, v = load(k); if (v !== null) i.checked = v === '1'; const f = () => { save(k, i.checked ? 1 : 0); if (k === 'music') A.music = i.checked; if (k === 'fx') A.fx = i.checked; if (k === 'voice') A.voice = i.checked; if (k === 'high') { if (V.setQuality) V.setQuality(i.checked); else V.setShadows(i.checked); } if (k === 'fast') speed = i.checked ? 1.5 : 1; }; i.onchange = f; i._f = f; });
 addEventListener('pagehide', () => saveGame()); addEventListener('visibilitychange', () => { if (document.hidden && !demo && !ended) pause(true); });
 
-function boot() {
+async function boot() {
+  await V.load(k => { $('load').textContent = `Loading the battlefield… ${Math.round(k * 100)}%`; });
   pick = C.COUNTRIES[load('nation')] ? load('nation') : 'usa'; level = C.LEVELS[load('level')] ? load('level') : 'easy';
   try { V.init($('gl')); } catch (e) { console.error(e); $('load').textContent = 'This game needs 3D graphics (WebGL), which this browser has switched off.'; return; }
   for (const k in C.COUNTRIES) { try { const L = heroes(k), i = V.icons(k, ['hq', ...L], 3); art[k] = i.hq; L.forEach(t => art[k + t] = i[t]); } catch (e) { console.error(e); } } document.querySelectorAll('[data-set]').forEach(i => i._f()); drawMenu(); showCont(); newGame(true); $('load').hidden = true; requestAnimationFrame(loop);
