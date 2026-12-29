@@ -286,7 +286,7 @@ const MK = {
     for (const x of [-1, 1]) for (const z of [-1, 1]) { const X = x * .31, Z = z * .31; b.seg(.022, x * .06, .04, z * .06, X, .08, Z, GUN, { r2: .016 }).lathe([[.03, 0], [.038, .02], [.036, .06], [.015, .075], [0, .075]], X, .05, Z, STEEL, { seg: 10 }).box(.38, .006, .035, X, .125, Z, 0x25272a, { b: 0, ry: x * z * .6, rx: .1 }); b.lathe([[.2, -.012], [.212, -.006], [.212, .012], [.2, .016], [.194, 0], [.2, -.012]], X, .115, Z, x > 0 ? c : 0x3a3f42, { seg: 18 }).seg(.008, X - .19, .09, Z, X + .19, .09, Z, GUN); } return [{ g: b.geo(), k: 'body' }]; },
 };
 for (const k of ['worker', 'rifle', 'rocket', 'grenadier', 'shield', 'medic', 'sniper', 'flamer', 'engineer', 'caller', 'gunner', 'hacker', 'jump', 'rail']) MK[k] = (p, cn, age) => soldier(p, k, cn, age);
-M.unit = (type, p, cn = 'usa', age = 1) => { const R = type === 'tank' && M.tanks && M.tanks[cn]; if (R) return [{ g: R.body.clone(), k: 'body', mt: cn }, { g: R.turret.clone(), k: 'turret', x: R.x, y: R.y, recoil: 1, mt: cn }]; return MK[type](p, cn, age); };
+M.unit = (type, p, cn = 'usa', age = 1) => { const Y = M.air && M.air[type] && M.air[type][cn]; if (Y) return [{ g: Y.body.clone(), k: 'body', mt: Y.mt }, ...(Y.rotor ? [{ g: Y.rotor.clone(), k: 'rotor', x: .1, y: Y.ry, mt: Y.mt }] : [])]; const R = type === 'tank' && M.tanks && M.tanks[cn]; if (R) return [{ g: R.body.clone(), k: 'body', mt: cn }, { g: R.turret.clone(), k: 'turret', x: R.x, y: R.y, recoil: 1, mt: cn }]; return MK[type](p, cn, age); };
 
 /* ---------- buildings: each country has its own architecture ---------- */
 const STY = {
