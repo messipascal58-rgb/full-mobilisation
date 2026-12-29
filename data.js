@@ -135,8 +135,8 @@ C.NODE = { food: 3500, steel: 5000, oil: 3000, tech: 2000 };
 // fighting earns points; each rank adds damage and toughness, and the top rank heals itself
 C.RANKS = { names: ['', 'Veteran', 'Elite', 'Hero'], points: [0, 2, 5, 10], bonus: .1, heal: .006 };
 C.LEVELS = {
-  easy:   { first: 8.5, workers: 13, think: 40, wave: 7, grow: 3, gap: 100, turrets: 1, idle: .5, maxQ: 1 },
-  medium: { first: 6, workers: 22, think: 20, wave: 11, grow: 5, gap: 60, turrets: 2, idle: .1, maxQ: 1 },
+  easy:   { first: 8.5, hit: .65, workers: 11, think: 40, wave: 7, grow: 3, gap: 110, turrets: 1, idle: .5, maxQ: 1, cap: [4, 1.3] },
+  medium: { first: 6, hit: .82, workers: 22, think: 20, wave: 11, grow: 5, gap: 60, turrets: 2, idle: .1, maxQ: 1, cap: [10, 3] },
   hard:   { first: 4, workers: 32, think: 10, wave: 14, grow: 7, gap: 25, turrets: 3, idle: 0, maxQ: 2 },
 };
 root.CFG = C;

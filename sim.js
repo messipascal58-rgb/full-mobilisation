@@ -339,8 +339,8 @@ function stepWorker(G, u) {
     else goTo(G, u, n.cx, n.cy, n, .1);
   } else if (o.t === 'build') {
     const b = G.byId.get(o.id);
-    if (!b || (b.done && b.hp >= b.max)) { const t = o.then && o.then.shift(); if (t) { const r = o.then; setOrder(u, { t: 'build', id: t, then: r }); } else {
-      if (b && b.type === 'depot') { let n = null, bd = 9; for (const e of G.nodes) { const d = hyp(e.cx - b.cx, e.cy - b.cy); if (d < bd) { bd = d; n = e; } } if (n) { gather(u, n); return; } }
+    if (!b || b.p !== u.p || (b.done && b.hp >= b.max)) { const t = o.then && o.then.shift(); if (t) { const r = o.then; setOrder(u, { t: 'build', id: t, then: r }); } else {
+      if (b && b.p === u.p && b.type === 'depot') { let n = null, bd = 9; for (const e of G.nodes) { const d = hyp(e.cx - b.cx, e.cy - b.cy); if (d < bd) { bd = d; n = e; } } if (n) { gather(u, n); return; } }
       autoGather(G, u, u.lastRes); } return; }
     if (edge(u, b) < .95) { u.a = turn(u.a, Math.atan2(b.cy - u.y, b.cx - u.x), .5); u.work = 1; b.bt = (b.bt | 0) + 1; }
     else goTo(G, u, b.cx, b.cy, b, .1);
@@ -383,6 +383,7 @@ function hurt(G, e, dmg, by, wt) {
 }
 function dealt(G, p, d, e, x, y, by) {
   const P = G.players[p]; let m = P.mul.power * (1 + .1 * P.up.weapons) * VS[d.wt][e.cls] * (1 + C.RANKS.bonus * ((by && by.rank) | 0));
+  { const L = P.ai && C.LEVELS[P.ai]; if (L && L.hit) m *= L.hit; } // on Easy the computer's shots do less
   if (by && by.k === 'b') m *= Math.max(.35, 1 - pushed(G) * .06), m *= 1 + .1 * fortLv(P);
   if (G.hill[cellOf(x, y)]) m *= 1.15; const g = by && C.AGE_GUN[by.type]; if (g) m *= 1 + g * (P.age - 1);
   const r = UNITS[e.type] && UNITS[e.type].resist; if (r && (d.wt === 'bullet' || d.wt === 'turret' || d.wt === 'heavy' || d.wt === 'snipe')) m *= r; if (UNITS[e.type] && UNITS[e.type].evade && (d.wt === 'snipe' || d.wt === 'siege' || d.wt === 'shell')) m *= UNITS[e.type].evade; return d.dmg * m;
@@ -474,8 +475,8 @@ function stepUnit(G, u) {
   if (d.stomp && (G.tick + u.id) % 6 === 0 && hyp(u.x - u.px, u.y - u.py) > .04) for (const v of G.units) if (v.p !== u.p && v.cls === 'inf' && v.hp > 0 && hyp(v.x - u.x, v.y - u.y) < u.r + .45) hurt(G, v, d.stomp, u);
   if (o.t === 'gather' || o.t === 'build') return stepWorker(G, u);
   if (d.heal && (o.t === 'idle' || o.t === 'amove' || o.t === 'patrol') && stepMedic(G, u)) return;
-  let e = u.tgt ? G.byId.get(u.tgt) : null; if (e && (e.hp <= 0 || !canSee(G, u.p, e))) { e = null; u.tgt = 0; }
-  if (o.t === 'attack') { const t = G.byId.get(o.id); if (t && t.hp > 0 && (t.k === 'b' || canSee(G, u.p, t))) {
+  let e = u.tgt ? G.byId.get(u.tgt) : null; if (e && (e.hp <= 0 || e.k === 'b' && e.p === u.p || !canSee(G, u.p, e))) { e = null; u.tgt = 0; }
+  if (o.t === 'attack') { const t = G.byId.get(o.id); if (t && t.hp > 0 && t.p !== u.p && (t.k === 'b' || canSee(G, u.p, t))) {
       if (d.wt === 'hack' && t.k === 'b') return void goTo(G, u, t.cx, t.cy, t, 7);
       if (d.wt !== 'hack' && !(VS[d.wt][t.cls] > 0)) { setOrder(u, { t: 'amove', x: t.cx || t.x, y: t.cy || t.y }); return; }
       return engage(G, u, t, 0); }
