@@ -110,7 +110,7 @@ const run = new Function(LIB + js + 'return (p,n,c,A,B)=>{pose(p,n,c,A[0],A[1],A
 const TEAM = [0x3568a4, 0xa83626], TEAMD = [0x274d7c, 0x74241a], GUN = 0x2e3337, STEEL = 0x9aa3a8, CY = 0x62f0ff, WOOD = 0x7a4e2a, VEST = 0x4a4636, BOOT = 0x2b2622, GLOVE = 0x38342d;
 const SKINS = [0xd9a77c, 0xc68e63, 0x9a6844, 0xe3b48d];
 const CAMO = { usa: [0xb89c6c, 0x9f8355, 0xcdb687], russia: [0x5f6b3b, 0x465230, 0x7a8349], china: [0x76868c, 0x57666e, 0x97a5a8] }, DEEP = { usa: 0x75603f, russia: 0x353e25, china: 0x3f4c54 };
-const SUIT = { worker: 0xdb8429, medic: 0xc3bda6, hacker: 0x3d4450, engineer: 0xc07028 };
+const SUIT = { worker: 0xb8732f, medic: 0xc3bda6, hacker: 0x3d4450, engineer: 0xc07028 };
 const STYLE = { rifle: 0, rocket: 1, grenadier: 0, shield: 3, medic: 5, sniper: 0, flamer: 2, engineer: 4, worker: 4, caller: 7, gunner: 2, hacker: 6, jump: 0, rail: 2 };
 const h3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 const vn = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = q => q * q * (3 - 2 * q), a = f(x - i), b = f(y - j), c = f(z - k), L = (p, q, t) => p + (q - p) * t; return L(L(L(h3(i, j, k), h3(i + 1, j, k), a), L(h3(i, j + 1, k), h3(i + 1, j + 1, k), a), b), L(L(h3(i, j, k + 1), h3(i + 1, j, k + 1), a), L(h3(i, j + 1, k + 1), h3(i + 1, j + 1, k + 1), a), b), c); };
@@ -162,7 +162,7 @@ function make(k, p, cn, age) {
   if (k === 'hacker') b.rb(.03, .1, .13, .012, .088, .14, 0, 0x2a3038, cl).rb(.008, .012, .1, .003, .106, .17, 0, 0x55f0c8, { glow: 1.6 });
   // shoulders, arms, hands
   for (const [q, s] of [[11, -1], [9, 1]]) {
-    b.on(q).lathe([[.022, -.18], [.036, -.15], [.042, -.09], [.049, -.02], [.004, .045]], cam, { seg: 7, ...cl }).add(new T.SphereGeometry(.054, 8, 3, 0, 6.2832, 0, 1.62), vest ? CV : T0, { y: -.006, sy: 1.02, sz: 1.05 * big, sx: 1.02 * big, mat: f3 ? 0 : 5 }); b.lathe([[.0415, -.1], [.0475, -.094], [.0475, -.058], [.042, -.054]], vest ? T0 : TD, { seg: 7, ...cl });
+    b.on(q).lathe([[.022, -.18], [.036, -.15], [.042, -.09], [.049, -.02], [.004, .045]], cam, { seg: 7, ...cl }).add(new T.SphereGeometry(.054, 8, 3, 0, 6.2832, 0, 1.62), T0, { y: -.006, sy: 1.02, sz: 1.05 * big, sx: 1.02 * big, mat: f3 ? 0 : 5 }); b.lathe([[.0415, -.1], [.0475, -.094], [.0475, -.058], [.042, -.054]], vest ? T0 : TD, { seg: 7, ...cl });
     b.on(q + 1).lathe([[.022, -.152], [.032, -.138], [.039, -.05], [.036, 0], [.004, .032]], cam, { seg: 7, ...cl }).lathe([[.022, -.162], [.03, -.156], [.032, -.135], [.028, -.128]], glove, { seg: 6, ...cl }).add(roundBox(.048, .056, .038, .016), glove, { x: .006, y: -.186, mat: 5 }).add(roundBox(.02, .036, .018, .008), glove, { x: .028, y: -.178, z: -s * .02, rz: .4 }); }
   if (vest) { b.on(1); for (const z of [-.05, .05]) b.rb(.03, .036, .036, .008, .108, .115, z, 0x5b5a45, cl); b.sp(.017, .112, .165, -.05, 0x4a5236, { seg: 6, ring: 4 }).tube(.006, [.085, .225, -.05], [.1, .06, .06], 0x201d18, { seg: 4 }); }
   // neck, head, face
