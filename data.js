@@ -9,13 +9,13 @@ C.RES = ['food', 'steel', 'oil', 'tech'];
 // ratings are 1-5 and always add up to 12. gather = speed multiplier per resource.
 C.COUNTRIES = {
   usa: { name: 'USA', power: 3, armour: 2, speed: 3, economy: 4,
-    gather: { tech: 1.25, steel: 0.95 }, unique: 'bomber', building: 'drones', superp: 'airstrike',
+    gather: { tech: 1.25, steel: 0.96 }, unique: 'bomber', building: 'drones', superp: 'airstrike',
     superName: 'Air strike', blurb: 'Rich and high-tech. Win from the sky.' },
   russia: { name: 'Russia', power: 4, armour: 4, speed: 1, economy: 3,
-    gather: { oil: 1.25, tech: 0.85 }, unique: 'siege', building: 'repair', superp: 'barrage',
+    gather: { oil: 1.25, steel: 1.1, tech: 0.9 }, unique: 'siege', building: 'repair', superp: 'barrage',
     superName: 'Missile barrage', blurb: 'Slow, heavy and hard to stop.' },
   china: { name: 'China', power: 2, armour: 3, speed: 2, economy: 5,
-    gather: { steel: 1.12, oil: 0.86 }, unique: 'hacker', building: 'mega', superp: 'emp',
+    gather: { steel: 1.08, oil: 0.86 }, unique: 'hacker', building: 'mega', superp: 'emp',
     superName: 'EMP blast', blurb: 'Out-build everyone, then switch them off.' },
 };
 // what one rating point above or below 3 is worth

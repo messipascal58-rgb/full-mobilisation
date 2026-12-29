@@ -66,7 +66,7 @@ vec3 cp=vO*vec3(2.6,2.9,2.9)+vMt.w;float c1=n31(cp)+.35*n31(cp*2.7),c2=n31(cp*1.
 
 V.init = canvas => {
   R = V.R = new T.WebGLRenderer({ canvas, antialias: !phone || devicePixelRatio < 2.5, powerPreference: 'high-performance' });
-  R.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.6 : 2)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
+  R.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.5 : 1.6)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
   scene = V.scene = new T.Scene(); scene.background = new T.Color(0x0f1415); cam = V.camera = new T.PerspectiveCamera(36, 1, 1, 170);
   scene.add(new T.HemisphereLight(0xa9c6ee, 0x5b5340, .95)); sun = new T.DirectionalLight(0xffdcb2, 4.15); scene.environment = sky(); sun.castShadow = true; sun.shadow.mapSize.set(phone ? 1536 : 3072, phone ? 1536 : 3072); sun.shadow.bias = -.0005; sun.shadow.normalBias = .025; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
   const std = (o = {}) => new T.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: .05, ...o });
@@ -109,7 +109,7 @@ function present() {
 }
 // if the picture runs slowly, step the graphics down instead of letting the game stutter
 let slow = 0, seen = 0, tier = 0; V.watch = dt => { if (tier > 2 || document.hidden) return; seen += dt; slow = slow * .97 + dt * .03; if (seen < 5 || slow < .043) return; tier++; seen = 0; slow = .016; if (tier === 1) { V.ao = false; R.setPixelRatio(Math.min(devicePixelRatio, 1)); V.resize(); } else if (tier === 2) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } V.trees.forEach(m => m.castShadow = false); } else V.setQuality(false); return tier; };
-V.setQuality = on => { V.high = !!on && R.capabilities.isWebGL2; sun.castShadow = !!on; R.setPixelRatio(on ? Math.min(devicePixelRatio, phone ? 1.6 : 2) : Math.min(devicePixelRatio, 1)); V.resize(); };
+V.setQuality = on => { V.high = !!on && R.capabilities.isWebGL2; sun.castShadow = !!on; R.setPixelRatio(on ? Math.min(devicePixelRatio, phone ? 1.5 : 1.6) : Math.min(devicePixelRatio, 1)); V.resize(); };
 V.resize = () => { const c = R.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); V.w = w; V.h = h; };
 
 /* ---------- the land ---------- */
