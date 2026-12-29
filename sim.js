@@ -505,7 +505,7 @@ function stepUnit(G, u) {
 
 /* ---------- buildings ---------- */
 function stepBld(G, b) {
-  const P = G.players[b.p], d = BLDS[b.type];
+  const P = G.players[b.p]; let d = BLDS[b.type];
   if (b.bt) { const n = b.bt; b.bt = 0; const r = (n === 1 ? 1 : 1 + (n - 1) * .6) / (d.time * TPS);
     if (!b.done) { b.prog += r; b.hp = Math.min(b.max, b.hp + b.max * .9 * r); if (b.prog >= 1) { b.prog = 1; b.done = true; P.stats.built++; tally(G); G.ev.push({ t: 'built', id: b.id, p: b.p, ty: b.type }); } }
     else b.hp = Math.min(b.max, b.hp + b.max * .02 * r * TPS * 4); }
@@ -519,6 +519,7 @@ function stepBld(G, b) {
   if (b.rs) { const r = RESEARCH[b.rs.type]; b.rs.t += rate / TPS / r.time; if (b.rs.t >= 1) { const k = b.rs.type; b.rs = null; delete P.resch[k];
     if (k === 'age2' || k === 'age3') { P.age = +k[3]; G.ev.push({ t: 'age', p: b.p, age: P.age }); }
     else { P.up[k]++; if (k === 'armour') G.units.forEach(u => { if (u.p === b.p) { const m = Math.round(unitMax(P, u.type) * (1 + C.RANKS.bonus * (u.rank | 0))); u.hp *= m / u.max; u.max = m; } }); G.ev.push({ t: 'upgraded', p: b.p, k }); } } }
+  if (d.gun && P.up.forts) d = { ...d, ...d.gun };
   if (d.dmg) { if (b.cd > 0) b.cd -= rate; let e = b.tgt ? G.byId.get(b.tgt) : null;
     if ((G.tick + b.id) % 4 === 0 || !e || e.hp <= 0) { e = acquire(G, b.cx, b.cy, b.p, d, d.range, b); b.tgt = e ? e.id : 0; }
     if (e) { const ex = e.cx || e.x, ey = e.cy || e.y; b.ta = turn(b.ta, Math.atan2(ey - b.cy, ex - b.cx), .4); if (b.cd <= 0) { fire(G, b, d, e); b.cd = d.cd * TPS; } } }
@@ -544,7 +545,7 @@ function vision(G) {
   for (const P of G.players) P.vis.fill(0);
   const see = (p, x, y, r) => { const V = G.players[p].vis, E = G.players[p].exp, r2 = r * r; for (let j = Math.max(0, Math.ceil(y - r)); j <= Math.min(N - 1, y + r); j++) { const w = Math.sqrt(Math.max(0, r2 - (j + .5 - y) ** 2)); const a = Math.max(0, Math.round(x - w)), b = Math.min(N, Math.round(x + w)); V.fill(1, j * N + a, j * N + b); E.fill(1, j * N + a, j * N + b); } };
   for (const u of G.units) see(u.p, u.x, u.y, UNITS[u.type].sight + (G.hill[cellOf(u.x, u.y)] ? 2 : 0));
-  for (const b of G.blds) see(b.p, b.cx, b.cy, b.done ? BLDS[b.type].sight + b.s / 2 : 3);
+  for (const b of G.blds) see(b.p, b.cx, b.cy, b.done ? BLDS[b.type].sight + b.s / 2 + (b.type === 'tower' ? 2 * G.players[b.p].up.forts : 0) : 3);
   for (const P of G.players) if (P.spy && P.spy.until > G.tick) see(P.id, P.spy.x, P.spy.y, 10);
   for (const b of G.blds) for (let p = 0; p < 2; p++) if (!b.seen[p] && visB(G, p, b)) b.seen[p] = true;
   for (const u of G.units) if (UNITS[u.type].stealth && u.rev < G.tick + 6) { // stealth is broken near defences

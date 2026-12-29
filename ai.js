@@ -55,7 +55,7 @@ function AI(G, P) {
   want('factory', n('factory') + n('mega') < 2 && P.ai !== 'easy');
   tryR('armour', P.up.armour < 2); tryR('weapons', P.up.weapons < 3);
   want('silo', P.age > 2 && !n('silo'));
-  tryR('armour', P.up.armour < 3); tryR('gather', P.up.gather < 3 && P.has.depot); tryR('train', P.up.train < (P.ai === 'easy' ? 1 : 3)); tryR('forts', P.up.forts < (P.ai === 'easy' ? 1 : 2));
+  tryR('armour', P.up.armour < 3); tryR('gather', P.up.gather < 3 && P.has.depot); tryR('train', P.up.train < (P.ai === 'easy' ? 1 : 3)); tryR('forts', P.up.forts < (P.ai === 'hard' ? 2 : 1) && T > 600);
   want('factory', n('factory') + n('mega') < 3 && P.res.steel > 700);
   if (P.ai === 'hard' && P.age > 1 && P.res.steel > 420 && (M.lines | 0) < 2 && G.tick > (M.lineT || 0)) { const k = M.lines | 0, a = k ? 13 : 12, cx = Math.round(P.home.x + f * a), cy = Math.round(P.home.y - f * a); cmd({ t: 'line', type: k ? 'wire' : 'trap', x0: cx - 4, y0: cy - 4, x1: cx + 4, y1: cy + 4 }); M.lines = k + 1; M.lineT = G.tick + 600; }
   for (const b of mine) if (b.type === 'bunker' && b.done && (b.in || []).length < 3 && M.mode !== 'attack') { const g = army.filter(u => (u.type === 'rifle' || u.type === 'rocket') && u.o.t === 'idle').slice(0, 1).map(u => u.id); if (g.length) cmd({ t: 'enter', ids: g, id: b.id }); }
