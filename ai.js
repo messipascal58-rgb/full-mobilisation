@@ -42,6 +42,7 @@ function AI(G, P) {
   want(gun, T > 200 && guns < 1);
   want('bunker', T > 300 && !n('bunker') && P.ai !== 'easy');
   tryR('gather', P.up.gather < 1 && P.ai !== 'easy' && P.has.depot); tryR('train', P.up.train < 1 && P.ai !== 'easy' && P.age > 1); tryR('forts', P.up.forts < 1 && P.ai === 'hard' && P.age > 1 && guns > 1);
+  want('camp', n('camp') < 4 && P.pop > S.popCap(P) - 18);
   want('lab', !n('lab'));
   want(uq, P.country !== 'usa' && !n(uq) && n('lab'));
   tryR('weapons', P.up.weapons < 1 && P.has.lab);
@@ -103,7 +104,7 @@ function AI(G, P) {
     if (threat) { const near = army.filter(u => hyp(u.x - threat.x, u.y - threat.y) < (M.mode === 'attack' ? 30 : 99)); const go = near.filter(u => !u.tgt && u.o.t !== 'attack').map(u => u.id); if (go.length) cmd({ t: 'amove', ids: go, x: threat.x, y: threat.y }); if (M.mode !== 'attack') return; }
     const late = T > 960, need = Math.min(late ? 34 : 60, L.wave + M.wave * L.grow);
     if (M.mode === 'mass') { const far = army.filter(u => u.o.t === 'idle' && hyp(u.x - home.x, u.y - home.y) > 8).map(u => u.id); if (far.length) cmd({ t: 'move', ids: far, x: home.x, y: home.y });
-      if ((cnt >= need || P.pop > 88) && G.tick > M.next) { M.mode = 'attack'; M.start = av; M.wave++; M.t0 = G.tick; } else return; }
+      if ((cnt >= need || P.pop > S.popCap(P) * .88) && G.tick > M.next) { M.mode = 'attack'; M.start = av; M.wave++; M.t0 = G.tick; } else return; }
     if (M.mode === 'attack') {
       let cx = 0, cy = 0; army.forEach(u => { cx += u.x; cy += u.y; }); cx /= army.length; cy /= army.length;
       let e = null, bd = 1e9; for (const b of G.blds) if (b.p !== p && b.seen[p] && b.type !== 'wall') { const d = hyp(b.cx - cx, b.cy - cy) * (b.type === 'hq' ? .75 : 1); if (d < bd) { bd = d; e = b; } }

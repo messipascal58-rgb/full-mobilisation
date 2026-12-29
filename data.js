@@ -3,7 +3,7 @@
 const C = {};
 C.N = 96;           // map is N x N tiles
 C.TPS = 10;         // game clock: steps per second
-C.POP = 100;        // max population per side
+C.POP = [0, 100, 130, 160]; C.POP_UP = 10;   // army limit in each age, and what each camp adds
 C.RES = ['food', 'steel', 'oil', 'tech'];
 
 // ratings are 1-5 and always add up to 12. gather = speed multiplier per resource.
@@ -75,6 +75,7 @@ C.BLDS = {
   hq:       { name: 'Headquarters', size: 4, hp: 3600, power: 15, sight: 12, cost: { steel: 9999 }, time: 99, age: 1, tip: 'Lose it and you lose' },
   power:    { name: 'Power plant', size: 2, hp: 500, power: 40, sight: 6, cost: { steel: 100 }, time: 10, age: 1, tip: 'Without power everything slows' },
   depot:    { name: 'Depot', size: 2, hp: 600, power: 0, sight: 7, cost: { steel: 80 }, time: 9, age: 1, tip: 'Drop-off point. Build near resources' },
+  camp:     { name: 'Camp', size: 2, hp: 650, power: 0, sight: 6, cost: { steel: 90, food: 60 }, time: 10, age: 1, needs: 'barracks', max: 4, tip: 'Room for 10 more in your army. Lose it and you lose the room' },
   barracks: { name: 'Barracks', size: 3, hp: 900, power: -10, sight: 7, cost: { steel: 130 }, time: 14, age: 1, needs: 'power', tip: 'Trains soldiers' },
   factory:  { name: 'Factory', size: 3, hp: 1200, power: -20, sight: 7, cost: { steel: 220, food: 60 }, time: 20, age: 1, needs: 'barracks', tip: 'Builds vehicles' },
   turret:   { name: 'Turret', size: 1, hp: 550, power: -5, sight: 9, range: 7.5, dmg: 24, cd: .9, wt: 'turret', cost: { steel: 120, oil: 20 }, time: 11, age: 1, needs: 'barracks', tip: 'Shoots ground and air' },
@@ -101,7 +102,7 @@ C.BLDS = {
 };
 C.VS.turret = { inf: 1, veh: .9, air: 1.1, bld: .5 };
 C.DEFENCE = [['Slow them down', ['wire', 'trap', 'sand', 'wall', 'minef']], ['Shoot them', ['turret', 'mg', 'atgun', 'sam', 'railt']], ['See, hold and protect', ['bunker', 'tower', 'dome', 'kit']]];
-C.BUILD_ORDER = ['sand', 'wire', 'trap', 'minef', 'bunker', 'tower', 'mg', 'atgun', 'sam', 'railt', 'dome', 'power', 'depot', 'barracks', 'factory', 'turret', 'wall', 'lab', 'airfield', 'drones', 'repair', 'mega', 'silo'];
+C.BUILD_ORDER = ['sand', 'wire', 'trap', 'minef', 'bunker', 'tower', 'mg', 'atgun', 'sam', 'railt', 'dome', 'power', 'depot', 'barracks', 'camp', 'factory', 'turret', 'wall', 'lab', 'airfield', 'drones', 'repair', 'mega', 'silo'];
 C.TRAIN_ORDER = ['worker', 'rifle', 'rocket', 'grenadier', 'shield', 'medic', 'sniper', 'flamer', 'engineer', 'caller', 'gunner', 'hacker', 'jump', 'rail', 'exo', 'scout', 'tank', 'artillery', 'aa', 'hound', 'siege', 'titan', 'heli', 'fighter', 'jet', 'bomber'];
 // basic troops get better guns each age
 C.AGE_GUN = { rifle: .15, rocket: .12, tank: .1, scout: .15 };

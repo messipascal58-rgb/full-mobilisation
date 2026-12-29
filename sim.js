@@ -213,7 +213,7 @@ function lockReason(G, p, kind, type, rush) {   // plain-English reason, or '' i
     if (d.age > P.age) return 'Needs ' + C.AGES[d.age] + ' age';
     if (!makers(G, p, type).length) return 'Needs ' + (d.from === 'airfield' ? 'an ' : 'a ') + BLDS[d.from].name.toLowerCase();
     if (d.max && G.units.filter(u => u.p === p && u.type === type).length + G.blds.reduce((n, b) => n + (b.p === p ? b.q.filter(q => q.type === type).length : 0), 0) >= d.max) return 'Limit reached';
-    if (P.pop + d.pop > C.POP) return 'Army is full';
+    if (P.pop + d.pop > popCap(P)) return 'Army is full';
     return lack(P, d.cost, rush ? C.RUSH.cost : 1); }
   const r = RESEARCH[type];
   if (type === 'age2' && P.age > 1 || type === 'age3' && P.age > 2 || (r.max && P.up[type] >= r.max)) return 'Done';
@@ -224,6 +224,7 @@ function lockReason(G, p, kind, type, rush) {   // plain-English reason, or '' i
   if (!G.blds.some(b => b.p === p && b.type === r.at && b.done && !b.rs)) return BLDS[r.at].name + ' is busy';
   return lack(P, r.cost);
 }
+const popCap = P => C.POP[P.age] + C.POP_UP * (P.has.camp | 0);
 function lack(P, cost, m = 1) { for (const k of RES) if ((cost[k] || 0) * m > P.res[k]) return 'Not enough ' + k; return ''; }
 function researchCost(P, k) { return RESEARCH[k].cost; }
 function makers(G, p, type) { const f = UNITS[type].from; return G.blds.filter(b => b.p === p && b.done && (b.type === f || (f === 'factory' && b.type === 'mega'))); }
@@ -515,7 +516,7 @@ function stepBld(G, b) {
   const rate = P.low ? .45 : 1;
   const slots = b.type === 'mega' ? 2 : 1;
   for (let i = 0; i < Math.min(slots, b.q.length); i++) { const q = b.q[i], u = UNITS[q.type]; q.t += rate / TPS / u.time * (.94 + .06 * P.age) * (1 + .25 * P.up.train) * (q.r ? C.RUSH.speed : 1);
-    if (q.t >= 1) { if (P.pop + u.pop > C.POP) { q.t = 1; continue; } b.q.splice(i, 1); i--; spawn(G, b, q.type); } }
+    if (q.t >= 1) { if (P.pop + u.pop > popCap(P)) { q.t = 1; continue; } b.q.splice(i, 1); i--; spawn(G, b, q.type); } }
   if (b.rs) { const r = RESEARCH[b.rs.type]; b.rs.t += rate / TPS / r.time; if (b.rs.t >= 1) { const k = b.rs.type; b.rs = null; delete P.resch[k];
     if (k === 'age2' || k === 'age3') { P.age = +k[3]; G.ev.push({ t: 'age', p: b.p, age: P.age }); }
     else { P.up[k]++; if (k === 'armour') G.units.forEach(u => { if (u.p === b.p) { const m = Math.round(unitMax(P, u.type) * (1 + C.RANKS.bonus * (u.rank | 0))); u.hp *= m / u.max; u.max = m; } }); G.ev.push({ t: 'upgraded', p: b.p, k }); } } }
@@ -618,6 +619,6 @@ function load(text) {
   for (const e of [...G.units, ...G.blds, ...G.nodes]) G.byId.set(e.id, e); for (const n of G.nodes) mark(G, n, 1); for (const b of G.blds) mark(G, b, OCC[b.type] ? OCC[b.type] + b.p : 1);
   tally(G); vision(G); return G;
 }
-const API = { lineCells, mineSeen, shielded, odds, save, load, explored, create, step, cmd, canPlace, lockReason, canSee, makers, findNode, nearDrop, nearestFree, cellOf, hillAt, riverD, stealthy, visB, distTo, edge, SPOTS, mir, rnd, nodeCrowd, TER: { GROUND, WATER, BRIDGE, FOREST, RUIN, CRAG }, exec, researchCost };
+const API = { popCap, lineCells, mineSeen, shielded, odds, save, load, explored, create, step, cmd, canPlace, lockReason, canSee, makers, findNode, nearDrop, nearestFree, cellOf, hillAt, riverD, stealthy, visB, distTo, edge, SPOTS, mir, rnd, nodeCrowd, TER: { GROUND, WATER, BRIDGE, FOREST, RUIN, CRAG }, exec, researchCost };
 root.SIM = API; if (typeof module !== 'undefined') module.exports = API;
 })(typeof self !== 'undefined' ? self : globalThis);
