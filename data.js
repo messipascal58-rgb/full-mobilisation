@@ -87,7 +87,7 @@ C.BLDS = {
   trap:     { name: 'Tank traps', size: 1, hp: 420, power: 0, sight: 1, line: 1, cost: { steel: 14 }, time: 2, age: 1, needs: 'barracks', tip: 'Blocks enemy vehicles. Soldiers walk through' },
   minef:    { name: 'Minefield', size: 2, hp: 100, power: 0, sight: 1, mines: 4, cost: { steel: 80 }, time: 8, age: 1, needs: 'barracks', tip: 'Four hidden mines. Blows up enemy vehicles' },
   bunker:   { name: 'Bunker', size: 2, hp: 1500, power: 0, sight: 9, holds: 4, cost: { steel: 150 }, time: 14, age: 1, needs: 'barracks', tip: 'Four soldiers fire from inside, safe from harm' },
-  tower:    { name: 'Watchtower', size: 1, hp: 380, power: 0, sight: 17, gun: { range: 7, dmg: 6, cd: .4, wt: 'heavy' }, cost: { steel: 70 }, time: 9, age: 1, needs: 'barracks', tip: 'Sees far. Spots mines and stealth bombers. Research Stronger defences to give it a gun' },
+  tower:    { name: 'Watchtower', size: 1, hp: 380, power: 0, sight: 17, gun: { range: 7, dmg: 6, cd: .4, wt: 'heavy' }, cost: { steel: 70 }, time: 9, age: 1, needs: 'barracks', tip: 'Sees far. Spots mines and stealth bombers. It gets a machine gun at level 2' },
   mg:       { name: 'Machine gun nest', size: 1, hp: 520, power: 0, sight: 9, range: 7.2, dmg: 8, cd: .22, wt: 'heavy', slows: 1, cost: { steel: 110 }, time: 10, age: 1, needs: 'barracks', tip: 'Shreds and slows soldiers. Needs no power' },
   atgun:    { name: 'Anti-tank gun', size: 1, hp: 560, power: 0, sight: 9, range: 9, dmg: 80, cd: 2, wt: 'at', shot: 22, cost: { steel: 150, oil: 30 }, time: 13, age: 2, needs: 'factory', tip: 'Punches through tanks. Needs no power' },
   sam:      { name: 'Missile battery', size: 1, hp: 520, power: -8, sight: 12, range: 11.5, dmg: 60, cd: 1.3, wt: 'air', shot: 16, cost: { steel: 140, oil: 40, tech: 20 }, time: 13, age: 2, needs: 'factory', tip: 'Shoots down aircraft from far away' },
@@ -119,12 +119,12 @@ C.MATCH = {
 };
 C.AGES = { 1: 'Industrial', 2: 'Modern', 3: 'Future' };
 C.RESEARCH = {
-  age2: { name: 'Modern age', at: 'hq', cost: { food: 350, steel: 250 }, time: 35, needs: 'barracks', tip: 'Unlocks Strider robots, tanks, aircraft and labs. Riflemen, tanks and all your defences get stronger' },
-  age3: { name: 'Future age', at: 'hq', cost: { food: 600, oil: 350, tech: 250 }, time: 50, needs: 'lab', tip: 'Unlocks the giant Titan robot, jets, your special unit and the superweapon. Your defences get stronger again' },
+  age2: { name: 'Modern age', at: 'hq', cost: { food: 350, steel: 250 }, time: 35, needs: 'barracks', tip: 'Unlocks Strider robots, tanks, aircraft and labs. Riflemen and tanks get stronger, and all your defences go up a level' },
+  age3: { name: 'Future age', at: 'hq', cost: { food: 600, oil: 350, tech: 250 }, time: 50, needs: 'lab', tip: 'Unlocks the giant Titan robot, jets, your special unit and the superweapon. All your defences go up another level' },
   weapons: { name: 'Better weapons', at: 'lab', cost: { steel: 150, tech: 120 }, time: 35, max: 3, tip: 'Everything you own hits 10% harder each time' },
   armour:  { name: 'Better armour', at: 'lab', cost: { steel: 180, tech: 100 }, time: 35, max: 3, tip: 'Soldiers, vehicles and aircraft are 10% tougher each time' },
   gather:  { name: 'Better tools', at: 'depot', cost: { food: 150, steel: 120 }, time: 25, max: 3, tip: 'Workers gather 20% faster each time' },
-  forts:   { name: 'Stronger defences', at: 'barracks', cost: { steel: 220, oil: 40 }, time: 30, max: 3, tip: 'Buildings and defences take 12% more punishment, and guns hit 10% harder, each time. Watchtowers get a machine gun and see further' },
+  forts:   { name: 'Stronger defences', at: 'barracks', cost: { steel: 220, oil: 40 }, time: 30, max: 1, tip: 'All your defences go up one extra level right now. They also go up a level by themselves in every new age' },
   train:   { name: 'Faster training', at: 'barracks', cost: { food: 180, steel: 150 }, time: 30, max: 3, tip: 'Soldiers, vehicles and aircraft are ready 25% faster each time' },
 };
 C.START = { food: 350, steel: 350, oil: 100, tech: 50 };
