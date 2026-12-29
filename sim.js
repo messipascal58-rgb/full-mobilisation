@@ -13,20 +13,12 @@ const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
 function rnd(G) { G.rs = (G.rs * 1664525 + 1013904223) >>> 0; return G.rs / 4294967296; }
 
 /* ---------- map (mirrored, so it is fair) ---------- */
-const SPOTS = {
-  nodes: [['food', 9, 77], ['food', 13, 85], ['steel', 21, 85], ['steel', 9, 71], ['oil', 24, 80], ['tech', 17, 70],
-    ['steel', 9, 42], ['food', 13, 38], ['oil', 8, 36], ['food', 50, 86], ['steel', 55, 88], ['tech', 58, 84],
-    ['oil', 39, 53], ['tech', 42, 57], ['steel', 36, 57]],
-  forest: [[29, 63, 3.6], [5, 56, 4], [36, 89, 4.2], [24, 40, 3.4], [55, 73, 3.4], [39, 72, 3.2], [4, 92, 4], [3, 27, 4], [68, 91, 4]],
-  ruins: [[52, 63, 3], [30, 39, 2.6], [22, 62, 2]],
-  crags: [[47, 70, 1.9], [9, 51, 2.2], [61, 78, 1.8], [40, 91, 0], [18, 33, 2]],
-  hills: [[31, 50, 5.5], [19, 55, 5], [48, 78, 5]],
-};
-const mir = v => N - 1 - v;
-const riverD = (x, y) => (x - y) / 1.41421356 - 3 * Math.sin((x + y - (N - 1)) / 14);
+if (typeof module !== 'undefined') require('./maps.js');
+const FORD = 6, OUT = 7; let MAP = C.buildMap('valley');
+const useMap = id => MAP = C.buildMap(id), mir = v => N - 1 - v, riverD = (x, y) => MAP.water(x, y);
 function hillAt(x, y) {
   let h = 0;
-  for (const [a, b, r] of SPOTS.hills) for (const [cx, cy] of [[a, b], [mir(a), mir(b)]]) {
+  for (const [a, b, r] of MAP.hills) for (const [cx, cy] of [[a, b], [mir(a), mir(b)]]) {
     const d = hyp(x - cx, y - cy) / r; if (d < 1) { const k = 1 - d * d; h = Math.max(h, k * k * (3 - 2 * k)); }
   }
   return h;
@@ -34,18 +26,19 @@ function hillAt(x, y) {
 function makeTerrain() {
   const t = new Uint8Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = y * N + x, d = riverD(x, y), s = x + y;
-    if (Math.abs(d) < 2.7) { t[i] = (Math.abs(s - 49) < 5 || Math.abs(s - 141) < 5) ? BRIDGE : WATER; continue; }
-    for (const [a, b, r] of SPOTS.forest) for (const [cx, cy] of [[a, b], [mir(a), mir(b)]])
-      if (hyp(x - cx, y - cy) < r && Math.abs(d) > 4) t[i] = FOREST;
-    for (const [L, v] of [[SPOTS.ruins, RUIN], [SPOTS.crags, CRAG]]) for (const [a, b, r] of L) for (const [cx, cy] of [[a, b], [mir(a), mir(b)]]) if (hyp(x - cx, y - cy) < r && Math.abs(d) > 3.6) t[i] = v;
+    const i = y * N + x, d = riverD(x, y); if (x < MAP.lo || y < MAP.lo || x >= MAP.hi || y >= MAP.hi) { t[i] = OUT; continue; }
+    if (MAP.mountK(x, y) > .3 && d > 2.7) { t[i] = CRAG; continue; }
+    if (d < 2.7) { const c = MAP.span(x, y); t[i] = c ? (c.ford ? FORD : BRIDGE) : WATER; continue; }
+    for (const [a, b, r] of MAP.forest) for (const [cx, cy] of [[a, b], [mir(a), mir(b)]])
+      if (hyp(x - cx, y - cy) < r && d > 4) t[i] = FOREST;
+    for (const [L, v] of [[MAP.ruins, RUIN], [MAP.crags, CRAG]]) for (const [a, b, r] of L) for (const [cx, cy] of [[a, b], [mir(a), mir(b)]]) if (hyp(x - cx, y - cy) < r && d > 3.6) t[i] = v;
   }
   return t;
 }
 
 /* ---------- set up ---------- */
 function create(opt) {
-  const G = { tick: 0, rs: (opt.seed || 7) >>> 0, nid: 1, ter: makeTerrain(), hill: new Uint8Array(N * N), occ: new Uint8Array(N * N), occId: new Int32Array(N * N),
+  useMap(opt.map || 'valley'); const G = { map: MAP.id, lo: MAP.lo, hi: MAP.hi, tick: 0, rs: (opt.seed || 7) >>> 0, nid: 1, ter: makeTerrain(), hill: new Uint8Array(N * N), occ: new Uint8Array(N * N), occId: new Int32Array(N * N),
     ver: 1, fields: new Map(), units: [], blds: [], nodes: [], byId: new Map(), shots: [], strikes: [], mines: [], burnt: [], heat: {}, queue: [], ev: [], players: [], over: null };
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (hillAt(x, y) > .45) G.hill[y * N + x] = 1;
   opt.players.forEach((o, p) => {
@@ -55,9 +48,9 @@ function create(opt) {
       vis: new Uint8Array(N * N), exp: new Uint8Array(N * N), charge: 0, ready: false, has: {}, resch: {},
       stats: { gathered: 0, trained: 0, lost: 0, killed: 0, built: 0, razed: 0 }, lastHit: -999, mem: {} });
   });
-  SPOTS.nodes.forEach(([k, x, y]) => { addNode(G, k, x, y); addNode(G, k, N - 2 - x, N - 2 - y); });
+  MAP.nodes.forEach(([k, x, y]) => { addNode(G, k, x, y); addNode(G, k, N - 2 - x, N - 2 - y); });
   G.players.forEach((P, p) => {
-    const bx = p ? mir(15) - 3 : 15, by = p ? mir(76) - 3 : 76;
+    const [hx, hy] = MAP.hq, bx = p ? mir(hx) - 3 : hx, by = p ? mir(hy) - 3 : hy;
     const hq = addBld(G, p, 'hq', bx, by, true);
     P.home = { x: hq.cx, y: hq.cy }; vision(G);
     for (let i = 0; i < 6; i++) { const u = addUnit(G, p, 'worker', hq.cx + (p ? -1 : 1) * (i - 2.5) * .8, hq.cy + (p ? 3 : -3)); autoGather(G, u, ['food', 'steel', 'food', 'steel', 'food', 'oil'][i]); }
@@ -104,7 +97,7 @@ function addUnit(G, p, type, x, y) {
 // what stands on a tile: 1 solid, then pairs for each side: 2-3 wall, 4-5 tank trap, 6-7 wire, 8-9 sandbags
 const OCC = { wall: 2, trap: 4, wire: 6, sand: 8 }, foeWire = (G, c, p) => (G.occ[c] === 6 || G.occ[c] === 7) && (G.occ[c] & 1) !== p;
 function passable(G, c, veh, p) {
-  const t = G.ter[c]; if (veh !== 2 && (t === WATER || t === CRAG) || (veh === 1 && cover(t))) return false;
+  const t = G.ter[c]; if (t === OUT) return false; if (veh !== 2 && (t === WATER || t === CRAG) || (veh === 1 && cover(t))) return false;
   const o = G.occ[c]; return o === 0 || o >= 6 || (o > 1 && ((o & 1) === p || veh === 2 || (o >= 4 && veh !== 1)));   // own obstacles never block you
 }
 const cellOf = (x, y) => clamp(y | 0, 0, N - 1) * N + clamp(x | 0, 0, N - 1);
@@ -139,7 +132,7 @@ function field(G, target, veh, p) {   // target: cell number or an entity with a
       const x = c % N, y = (c / N) | 0;
       for (let k = 0; k < 8; k++) { const a = x + DX[k], q = y + DY[k]; if (!inMap(a, q)) continue;
         const e = q * N + a; let w = k < 4 ? 10 : 14;
-        if (!passable(G, e, veh, p)) { if (G.occ[e] >= 2 && G.ter[e] !== WATER && G.ter[e] !== CRAG) w += 90; else continue; }
+        if (!passable(G, e, veh, p)) { if (G.occ[e] >= 2 && G.ter[e] !== WATER && G.ter[e] !== CRAG && G.ter[e] !== OUT) w += 90; else continue; }
         if (k > 3 && (!passable(G, y * N + a, veh, p) || !passable(G, q * N + x, veh, p))) continue;
         if (veh === 0 && foeWire(G, e, p)) w += 40;
         if (d + w < D[e]) { D[e] = d + w; B[(d + w) & 127].push(e); left++; } } } }
@@ -160,7 +153,7 @@ function goTo(G, u, tx, ty, target, near, cap) {
   if (dist <= near || (!target && u.bmp >= G.tick - 1 && dist < 5 && near < 1 && u.o.t !== 'gather')) { u.stuck = 0; return true; }
   let sp = Math.min(d.speed, cap || 99) * P.mul.speed / TPS;
   if (u.cls === 'air') { steer(u, ddx / dist, ddy / dist, Math.min(sp, dist), .25); return false; }
-  if (cover(G.ter[cellOf(u.x, u.y)])) sp *= .75; if (u.slow > G.tick) sp *= .5;
+  if (cover(G.ter[cellOf(u.x, u.y)])) sp *= .75; if (G.ter[cellOf(u.x, u.y)] === FORD && u.cls !== 'air') sp *= .6; if (u.slow > G.tick) sp *= .5;
   if (G.tick >= u.wt || hyp(u.wx - u.x, u.wy - u.y) < .3) {
     u.wt = G.tick + 5 + (u.id & 1);
     const goal = target && target.s ? target : nearestFree(G, tx, ty, veh, u.p);
@@ -249,7 +242,7 @@ function exec(G, p, c) {
       const w = Math.ceil(Math.sqrt(list.length * 1.8)), gap = Math.max(...list.map(u => u.r)) * 2 + .35;
       const slow = Math.min(...list.map(u => UNITS[u.type].speed));
       list.forEach((u, i) => { const row = (i / w) | 0, inRow = Math.min(w, list.length - row * w), sx = ((i % w) - (inRow - 1) / 2) * gap, sy = -row * gap;
-        let x = clamp(c.x - fy * sx + fx * sy, .5, N - .5), y = clamp(c.y + fx * sx + fy * sy, .5, N - .5);
+        let x = clamp(c.x - fy * sx + fx * sy, G.lo + .5, G.hi - .5), y = clamp(c.y + fx * sx + fy * sy, G.lo + .5, G.hi - .5);
         if (u.cls !== 'air') { const f = nearestFree(G, x, y, way(u), p); if (f !== cellOf(x, y)) { x = (f % N) + .5; y = ((f / N) | 0) + .5; } }
         setOrder(u, { t: c.t, x, y, ax: u.x, ay: u.y, gx: c.x, gy: c.y, cap: list.length > 2 && L > 6 && u.cls !== 'air' ? slow * 1.12 : 0 }); });
       break; }
@@ -373,11 +366,13 @@ function rouse(G, e, by) {
   for (const u of G.units) { if (u.p !== e.p || u.hp <= 0 || u.tgt || !(u.o.t === 'idle' || u.o.home) || hyp(u.x - x, u.y - y) > R) continue;
     const d = UNITS[u.type]; if (!d.range || !(d.wt === 'hack' ? by.cls === 'veh' : (VS[d.wt] || {})[by.cls || 'bld'] > 0) || hyp(bx - u.hx, bz - u.hy) > 15) continue;
     if (u.o.home) u.o = { t: 'idle' }; u.al = [bx, bz, G.tick + 60]; } }
+/* the final push: late in a match, buildings wear out so somebody can win */
+const pushAt = G => (G.hi - G.lo < 90 ? C.PUSH.small : C.PUSH.medium) * 60 * TPS, pushed = G => Math.max(0, (G.tick - pushAt(G)) / (60 * TPS));
 const shielded = (G, b) => { const P = G.players[b.p]; return P.has.dome && !P.low && G.blds.some(d => d.type === 'dome' && d.p === b.p && d.done && d.dis <= G.tick && hyp(d.cx - b.cx, d.cy - b.cy) < 8.5); };
 function hurt(G, e, dmg, by, wt) {
   if (e.hp <= 0) return; if (e.k === 'u' && e.cls === 'inf' && wt !== 'flame' && cover(G.ter[cellOf(e.x, e.y)])) dmg *= .7;
   if (e.k === 'u' && e.cls === 'inf' && wt !== 'flame' && wt !== 'grenade' && G.occ[cellOf(e.x, e.y)] === 8 + e.p) dmg *= .5; // behind sandbags
-  if (e.k === 'b' && shielded(G, e)) dmg *= .6; if (e.k === 'b' && e.type !== 'hq') dmg /= 1 + .12 * G.players[e.p].up.forts + .05 * (G.players[e.p].age - 1); if (e.o && e.o.t === 'shelter' && e.o.safe) dmg *= .25;
+  if (e.k === 'b') dmg *= 1 + pushed(G) * C.PUSH.grow; if (e.k === 'b' && shielded(G, e)) dmg *= .6; if (e.k === 'b' && e.type !== 'hq') dmg /= 1 + .12 * G.players[e.p].up.forts + .05 * (G.players[e.p].age - 1); if (e.o && e.o.t === 'shelter' && e.o.safe) dmg *= .25;
   e.hp -= dmg; const P = G.players[e.p]; e.hitT = G.tick;
   if (G.tick - P.lastHit > 150 && (e.k === 'b' || e.type === 'worker')) { G.ev.push({ t: 'alarm', p: e.p, x: e.cx || e.x, y: e.cy || e.y }); P.lastHit = G.tick; }
   if (by && by.p === 1 - e.p && by.hp > 0 && !(G.tick - e.alT < 10)) { e.alT = G.tick; rouse(G, e, by); }
@@ -385,7 +380,7 @@ function hurt(G, e, dmg, by, wt) {
 }
 function dealt(G, p, d, e, x, y, by) {
   const P = G.players[p]; let m = P.mul.power * (1 + .1 * P.up.weapons) * VS[d.wt][e.cls] * (1 + C.RANKS.bonus * ((by && by.rank) | 0));
-  if (by && by.k === 'b') m *= 1 + .1 * P.up.forts + .04 * (P.age - 1);
+  if (by && by.k === 'b') m *= Math.max(.35, 1 - pushed(G) * .06), m *= 1 + .1 * P.up.forts + .04 * (P.age - 1);
   if (G.hill[cellOf(x, y)]) m *= 1.15; const g = by && C.AGE_GUN[by.type]; if (g) m *= 1 + g * (P.age - 1);
   const r = UNITS[e.type] && UNITS[e.type].resist; if (r && (d.wt === 'bullet' || d.wt === 'turret' || d.wt === 'heavy' || d.wt === 'snipe')) m *= r; if (UNITS[e.type] && UNITS[e.type].evade && (d.wt === 'snipe' || d.wt === 'siege' || d.wt === 'shell')) m *= UNITS[e.type].evade; return d.dmg * m;
 }
@@ -418,7 +413,7 @@ function engage(G, u, e, leash) {
   if (d.jet) {
     if (u.pass) { const L = hyp(u.pass.x - u.x, u.pass.y - u.y); if (L < 1 || G.tick > u.pass.t) u.pass = null; else { steer(u, (u.pass.x - u.x) / L, (u.pass.y - u.y) / L, d.speed * G.players[u.p].mul.speed / TPS, .22); return; } }
     const L = hyp(ex - u.x, ey - u.y) || 1; steer(u, (ex - u.x) / L, (ey - u.y) / L, d.speed * G.players[u.p].mul.speed / TPS, .22);
-    if (dist < d.range) { if (u.cd <= 0) { fire(G, u, d, e); u.cd = d.cd * TPS; } u.pass = { x: clamp(u.x + Math.cos(u.a) * 9, 1, N - 1), y: clamp(u.y + Math.sin(u.a) * 9, 1, N - 1), t: G.tick + 28 }; }
+    if (dist < d.range) { if (u.cd <= 0) { fire(G, u, d, e); u.cd = d.cd * TPS; } u.pass = { x: clamp(u.x + Math.cos(u.a) * 9, G.lo + 1, G.hi - 1), y: clamp(u.y + Math.sin(u.a) * 9, G.lo + 1, G.hi - 1), t: G.tick + 28 }; }
     return;
   }
   const want = Math.atan2(ey - u.y, ex - u.x); u.ta = turn(u.ta, want, .5);
@@ -444,7 +439,7 @@ function stepMines(G) {
     if (!hit || G.tick < m.at) { keep.push(m); continue; } blast(G, m.p, m.x, m.y, C.MINE.r, (e, k) => hurt(G, e, C.MINE.dmg * k * (e.cls === 'inf' ? .5 : e.k === 'b' ? .3 : 1), { p: m.p, hp: 0 })); G.ev.push({ t: 'boom', x: m.x, y: m.y, r: 1.5, big: true }); } G.mines = keep;
 }
 /* scouting: keep walking to the nearest unseen part of the map, steering clear of trouble */
-const explored = (G, p) => { const E = G.players[p].exp; let n = 0; for (let i = 0; i < E.length; i++) n += E[i]; return n / E.length; };
+const explored = (G, p) => { const E = G.players[p].exp; let n = 0; for (let y = G.lo; y < G.hi; y++) for (let x = G.lo; x < G.hi; x++) n += E[y * N + x]; return n / (G.hi - G.lo) ** 2; };
 function nextUnseen(G, u) {
   const o = u.o, E = G.players[u.p].exp, veh = way(u), air = u.cls === 'air'; let b = null, bd = 1e9;
   const foes = G.blds.filter(b => b.p !== u.p && b.seen[u.p] && b.type !== 'wall'), mates = G.units.filter(v => v.p === u.p && v !== u && v.o.t === 'explore');
@@ -556,7 +551,7 @@ function vision(G) {
 
 /* ---------- one step of the game clock ---------- */
 function step(G) {
-  if (G.over) return; G.tick++;
+  if (G.over) return; G.tick++; if (G.tick === pushAt(G)) G.ev.push({ t: 'push' });
   const q = G.queue; G.queue = []; for (const [p, c] of q) exec(G, p, c);
   G.hash = [[], []]; for (let i = 0; i < 576; i++) { G.hash[0].push([]); G.hash[1].push([]); }
   for (const u of G.units) { u.px = u.x; u.py = u.y; u.vx = 0; u.vy = 0; u.mv = 0; G.hash[u.p][clamp(u.y >> 2, 0, 23) * 24 + clamp(u.x >> 2, 0, 23)].push(u); }
@@ -609,16 +604,16 @@ const pack = a => { let s = '', c = a[0], n = 0; for (const v of a) { if (v === 
 const unpack = (s, a) => { let i = 0; for (const q of s.split(',')) { const [v, n] = q.split(':'); a.fill(+v, i, i += +n); } return a; };
 function save(G) {
   const P = G.players.map(p => ({ ...p, c: undefined, vis: undefined, exp: pack(p.exp), mem: { ...p.mem, depotAt: undefined } }));
-  return JSON.stringify({ tick: G.tick, rs: G.rs, nid: G.nid, players: P, units: G.units, blds: G.blds, nodes: G.nodes, shots: G.shots, strikes: G.strikes, queue: G.queue, mines: G.mines, burnt: G.burnt, heat: G.heat });
+  return JSON.stringify({ map: G.map, tick: G.tick, rs: G.rs, nid: G.nid, players: P, units: G.units, blds: G.blds, nodes: G.nodes, shots: G.shots, strikes: G.strikes, queue: G.queue, mines: G.mines, burnt: G.burnt, heat: G.heat });
 }
 function load(text) {
-  const o = typeof text === 'string' ? JSON.parse(text) : text, G = create({ seed: 1, players: o.players.map(p => ({ country: p.country, ai: p.ai })) });
+  const o = typeof text === 'string' ? JSON.parse(text) : text, G = create({ seed: 1, map: o.map, players: o.players.map(p => ({ country: p.country, ai: p.ai })) });
   G.players = o.players.map(p => ({ ...p, up: { train: 0, forts: 0, ...p.up }, c: COUNTRIES[p.country], vis: new Uint8Array(N * N), exp: unpack(p.exp, new Uint8Array(N * N)) }));
   for (const k of ['tick', 'rs', 'nid', 'units', 'blds', 'nodes', 'shots', 'strikes', 'queue']) G[k] = o[k]; G.mines = o.mines || []; G.burnt = o.burnt || []; G.heat = o.heat || {}; for (const c of G.burnt) G.ter[c] = GROUND;
   G.byId = new Map(); G.occ.fill(0); G.occId.fill(0); G.fields.clear(); G.ev = [];
   for (const e of [...G.units, ...G.blds, ...G.nodes]) G.byId.set(e.id, e); for (const n of G.nodes) mark(G, n, 1); for (const b of G.blds) mark(G, b, OCC[b.type] ? OCC[b.type] + b.p : 1);
   tally(G); vision(G); return G;
 }
-const API = { popCap, lineCells, mineSeen, shielded, odds, save, load, explored, create, step, cmd, canPlace, lockReason, canSee, makers, findNode, nearDrop, nearestFree, cellOf, hillAt, riverD, stealthy, visB, distTo, edge, SPOTS, mir, rnd, nodeCrowd, TER: { GROUND, WATER, BRIDGE, FOREST, RUIN, CRAG }, exec, researchCost };
+const API = { popCap, pushAt, lineCells, mineSeen, shielded, odds, save, load, explored, create, step, cmd, canPlace, lockReason, canSee, makers, findNode, nearDrop, nearestFree, cellOf, hillAt, riverD, useMap, get MAP() { return MAP; }, stealthy, visB, distTo, edge, mir, rnd, nodeCrowd, TER: { GROUND, WATER, BRIDGE, FOREST, RUIN, CRAG, FORD, OUT }, exec, researchCost };
 root.SIM = API; if (typeof module !== 'undefined') module.exports = API;
 })(typeof self !== 'undefined' ? self : globalThis);

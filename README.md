@@ -9,6 +9,7 @@ A 3D real-time strategy game that runs in the browser, on phone or computer. Pic
 | File | What it does |
 |---|---|
 | `data.js` | All settings: countries, units, buildings, costs and match-ups |
+| `maps.js` | The maps |
 | `sim.js` | The rules of the game |
 | `ai.js` | The computer player |
 | `models.js` | The 3D vehicles, aircraft and buildings |

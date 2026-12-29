@@ -12,7 +12,7 @@ C.COUNTRIES = {
     gather: { tech: 1.25, steel: 0.96 }, unique: 'bomber', building: 'drones', superp: 'airstrike',
     superName: 'Air strike', blurb: 'Rich and high-tech. Win from the sky.' },
   russia: { name: 'Russia', power: 4, armour: 4, speed: 1, economy: 3,
-    gather: { oil: 1.25, steel: 1.1, tech: 0.9 }, unique: 'siege', building: 'repair', superp: 'barrage',
+    gather: { oil: 1.25, steel: 1.03, tech: 0.88 }, unique: 'siege', building: 'repair', superp: 'barrage',
     superName: 'Missile barrage', blurb: 'Slow, heavy and hard to stop.' },
   china: { name: 'China', power: 2, armour: 3, speed: 2, economy: 5,
     gather: { steel: 1.08, oil: 0.86 }, unique: 'hacker', building: 'mega', superp: 'emp',
@@ -63,6 +63,7 @@ C.UNITS = {
   rail:    { name: 'Railgunner', cls: 'inf', hp: 75, speed: 1.8, r: .34, sight: 10, range: 9, dmg: 120, cd: 3.4, wt: 'rail', cost: { food: 90, tech: 100 }, time: 15, age: 3, from: 'barracks', pop: 1, tip: 'One shot goes through a whole line' },
   exo:     { name: 'Exo-suit', cls: 'veh', hp: 460, speed: 1.9, r: .6, sight: 8, range: 5.2, dmg: 9, cd: .2, wt: 'heavy', cost: { steel: 170, oil: 60, tech: 60 }, time: 18, age: 3, from: 'barracks', pop: 2, tip: 'Walking heavy gun. Shreds soldiers' },
   hound:   { name: 'Robot hound', cls: 'veh', hp: 160, speed: 4, r: .5, sight: 9, range: 3.8, dmg: 9, cd: .35, wt: 'smg', turret: 1, cost: { steel: 80, tech: 25 }, time: 10, age: 2, from: 'factory', pop: 1, tip: 'Fast four-legged robot. Runs down snipers and big guns' },
+  strider: { name: 'Strider robot', cls: 'veh', hp: 620, speed: 1.75, r: .8, sight: 8, range: 6.2, dmg: 58, cd: 1.9, wt: 'shell', shot: 19, splash: .8, stomp: 14, turret: 1, max: 4, cost: { steel: 220, oil: 110, tech: 70 }, time: 24, age: 2, from: 'factory', pop: 3, tip: 'Big walking robot. Tramples soldiers. Four at most' },
   titan:   { name: 'Titan', cls: 'veh', hp: 1500, speed: 1.35, r: 1.15, sight: 9, range: 7.5, dmg: 125, cd: 2.5, wt: 'shell', shot: 20, splash: 1.4, stomp: 30, turret: 1, max: 2, cost: { steel: 420, oil: 260, tech: 180 }, time: 45, age: 3, from: 'factory', pop: 6, tip: 'Giant walking robot. Tramples soldiers. Two at most' },
   fighter: { name: 'Fighter', cls: 'air', hp: 200, speed: 7.2, r: .8, sight: 10, range: 5, dmg: 60, cd: 1.6, wt: 'air', shot: 18, jet: 1, cost: { steel: 90, oil: 80 }, time: 14, age: 2, from: 'airfield', pop: 1, tip: 'Rules the sky. Cannot hit the ground' },
   medic:   { name: 'Medic', cls: 'inf', hp: 70, speed: 2.2, r: .34, sight: 7, range: 0, heal: 8, dmg: 0, cd: 1, cost: { food: 80, tech: 15 }, time: 10, age: 1, from: 'barracks', pop: 1, tip: 'Heals soldiers and workers nearby' },
@@ -103,7 +104,7 @@ C.BLDS = {
 C.VS.turret = { inf: 1, veh: .9, air: 1.1, bld: .5 };
 C.DEFENCE = [['Slow them down', ['wire', 'trap', 'sand', 'wall', 'minef']], ['Shoot them', ['turret', 'mg', 'atgun', 'sam', 'railt']], ['See, hold and protect', ['bunker', 'tower', 'dome', 'kit']]];
 C.BUILD_ORDER = ['sand', 'wire', 'trap', 'minef', 'bunker', 'tower', 'mg', 'atgun', 'sam', 'railt', 'dome', 'power', 'depot', 'barracks', 'camp', 'factory', 'turret', 'wall', 'lab', 'airfield', 'drones', 'repair', 'mega', 'silo'];
-C.TRAIN_ORDER = ['worker', 'rifle', 'rocket', 'grenadier', 'shield', 'medic', 'sniper', 'flamer', 'engineer', 'caller', 'gunner', 'hacker', 'jump', 'rail', 'exo', 'scout', 'tank', 'artillery', 'aa', 'hound', 'siege', 'titan', 'heli', 'fighter', 'jet', 'bomber'];
+C.TRAIN_ORDER = ['worker', 'rifle', 'rocket', 'grenadier', 'shield', 'medic', 'sniper', 'flamer', 'engineer', 'caller', 'gunner', 'hacker', 'jump', 'rail', 'exo', 'scout', 'tank', 'artillery', 'aa', 'hound', 'strider', 'siege', 'titan', 'heli', 'fighter', 'jet', 'bomber'];
 // basic troops get better guns each age
 C.AGE_GUN = { rifle: .15, rocket: .12, tank: .1, scout: .15 };
 C.MINE = { cost: 25, max: 40, dmg: 210, r: 1.5 };
@@ -113,12 +114,12 @@ C.MATCH = {
   worker: [[], ['rifle', 'scout', 'jet']], rifle: [['rocket', 'medic', 'jump'], ['tank', 'grenadier', 'exo']], rocket: [['tank', 'heli', 'exo'], ['rifle', 'sniper', 'flamer']], grenadier: [['rifle', 'shield'], ['sniper', 'tank', 'jet']], shield: [['rifle', 'turret'], ['flamer', 'grenadier', 'tank']], medic: [[], ['rifle', 'sniper']],
   sniper: [['rocket', 'rail', 'grenadier'], ['jump', 'scout', 'tank']], flamer: [['shield', 'rifle', 'rocket'], ['sniper', 'tank']], engineer: [['tank'], ['rifle', 'sniper']], caller: [['turret', 'barracks'], ['scout', 'rifle', 'heli']], gunner: [['rifle', 'jump'], ['sniper', 'tank', 'artillery']], hacker: [['tank', 'siege'], ['rifle', 'sniper']],
   jump: [['sniper', 'artillery', 'rail'], ['rifle', 'exo', 'tank']], rail: [['tank', 'siege', 'exo'], ['sniper', 'jump']], exo: [['rifle', 'grenadier', 'jump'], ['rocket', 'rail', 'tank']], scout: [['sniper', 'worker', 'caller'], ['tank', 'exo']], tank: [['rifle', 'scout', 'aa'], ['rocket', 'heli', 'rail']], artillery: [['turret', 'barracks'], ['jump', 'heli', 'jet']], aa: [['heli', 'fighter', 'jet'], ['tank', 'rocket']], siege: [['rifle', 'aa', 'turret'], ['rail', 'rocket', 'heli']],
-  hound: [['sniper', 'caller', 'artillery'], ['tank', 'exo', 'atgun']], titan: [['rifle', 'tank', 'exo'], ['rail', 'rocket', 'jet']],
+  hound: [['sniper', 'caller', 'artillery'], ['tank', 'exo', 'atgun']], titan: [['rifle', 'tank', 'exo'], ['rail', 'rocket', 'jet']], strider: [['rifle', 'grenadier', 'scout'], ['rocket', 'heli', 'atgun']],
   heli: [['tank', 'artillery'], ['aa', 'fighter', 'rocket']], fighter: [['heli', 'jet', 'bomber'], ['aa', 'rocket']], jet: [['turret', 'tank', 'grenadier'], ['fighter', 'aa']], bomber: [['turret', 'factory'], ['fighter', 'aa']],
 };
 C.AGES = { 1: 'Industrial', 2: 'Modern', 3: 'Future' };
 C.RESEARCH = {
-  age2: { name: 'Modern age', at: 'hq', cost: { food: 350, steel: 250 }, time: 35, needs: 'barracks', tip: 'Unlocks tanks, aircraft and labs. Riflemen, tanks and all your defences get stronger' },
+  age2: { name: 'Modern age', at: 'hq', cost: { food: 350, steel: 250 }, time: 35, needs: 'barracks', tip: 'Unlocks Strider robots, tanks, aircraft and labs. Riflemen, tanks and all your defences get stronger' },
   age3: { name: 'Future age', at: 'hq', cost: { food: 600, oil: 350, tech: 250 }, time: 50, needs: 'lab', tip: 'Unlocks the giant Titan robot, jets, your special unit and the superweapon. Your defences get stronger again' },
   weapons: { name: 'Better weapons', at: 'lab', cost: { steel: 150, tech: 120 }, time: 35, max: 3, tip: 'Everything you own hits 10% harder each time' },
   armour:  { name: 'Better armour', at: 'lab', cost: { steel: 180, tech: 100 }, time: 35, max: 3, tip: 'Soldiers, vehicles and aircraft are 10% tougher each time' },
@@ -127,7 +128,8 @@ C.RESEARCH = {
   train:   { name: 'Faster training', at: 'barracks', cost: { food: 180, steel: 150 }, time: 30, max: 3, tip: 'Soldiers, vehicles and aircraft are ready 25% faster each time' },
 };
 C.START = { food: 350, steel: 350, oil: 100, tech: 50 };
-C.CARRY = 10; C.GATHER_TIME = 6.5; C.SUPER_TIME = 180; C.RUSH = { cost: 1.5, speed: 2 };
+C.CARRY = 10; C.GATHER_TIME = 6.5; C.SUPER_TIME = 180; C.PUSH = { small: 13, medium: 19, grow: .14 };  // minutes until the final push, then how much weaker buildings and guns get each minute
+C.RUSH = { cost: 1.5, speed: 2 };
 C.TRADE = { give: 100, get: 60 };  // market: swap one resource for another
 C.NODE = { food: 3500, steel: 5000, oil: 3000, tech: 2000 };
 // fighting earns points; each rank adds damage and toughness, and the top rank heals itself
