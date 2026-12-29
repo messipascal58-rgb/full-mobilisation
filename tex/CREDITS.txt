@@ -1,1 +1,13 @@
-Photo materials from ambientCG.com, released under CC0 (public domain): Ground037, Ground054, Ground103, Concrete047A, Concrete048, Bricks097, Metal055A, Plaster007, Road001. Resized and recoloured for this game. Everything else was made for the game.
+Full Mobilisation: credits for work by other people
+
+3D models, both changed for this game (fewer polygons, recoloured, made to move)
+- "Military RTS Character 1 (CC0)" by britdawgmasterfunk, CC BY 4.0
+  https://sketchfab.com/3d-models/military-rts-character-1-cc0-908065a7006443b29edca30276750a6d
+- "Low Poly Abrams Free Model" by Lasha-Georgy Bajadze, CC BY 4.0
+  https://sketchfab.com/3d-models/low-poly-abrams-free-model-ee925340fd0249bfac6f766c7eb81abd
+Licence: https://creativecommons.org/licenses/by/4.0/
+
+Photo materials from ambientCG.com, CC0: Ground037, Ground054, Ground103, Concrete047A, Concrete048, Bricks097, Metal055A, Metal063, Plaster007, Wood092, Road001. Resized and recoloured.
+Sky photo from polyhaven.com, CC0: Kloppenheim 06 (Pure Sky). Resized and recoloured.
+
+Everything else was made for the game.
