@@ -100,7 +100,7 @@ function stepMedic(G, u) { // returns true while busy healing
   const d = UNITS[u.type]; let t = u.heal ? G.byId.get(u.heal) : null; if (t && (t.hp <= 0 || t.hp >= t.max || hyp(t.x - u.x, t.y - u.y) > 10)) t = null;
   if (!t && (G.tick + u.id) % 4 === 0) { let bs = 0; for (const v of G.units) if (v.p === u.p && v !== u && v.cls === (d.heals || 'inf') && v.hp < v.max * .97) { const L = hyp(v.x - u.x, v.y - u.y); if (L > 7.5) continue; const s = (1 - v.hp / v.max) * 10 - L * .5 + 6; if (s > bs) { bs = s; t = v; } } }
   u.heal = t ? t.id : 0; if (!t) return false;
-  const L = hyp(t.x - u.x, t.y - u.y); if (L < 2.4 + t.r) { u.work = 1; u.a = turn(u.a, Math.atan2(t.y - u.y, t.x - u.x), .6); t.hp = Math.min(t.max, t.hp + d.heal / TPS); t.fix = G.tick; } else goTo(G, u, t.x, t.y, null, 2 + t.r * .6); return true;
+  const L = hyp(t.x - u.x, t.y - u.y); if (L < 2.4 + t.r) { u.work = 1; u.a = turn(u.a, C.atan2(t.y - u.y, t.x - u.x), .6); t.hp = Math.min(t.max, t.hp + d.heal / TPS); t.fix = G.tick; } else goTo(G, u, t.x, t.y, null, 2 + t.r * .6); return true;
 }
 function addUnit(G, p, type, x, y) {
   const d = UNITS[type], P = G.players[p], max = unitMax(P, type), a = p ? 2.3 : -.8;
@@ -124,7 +124,7 @@ function nearestFree(G, x, y, veh, p) {
   for (let r = 1; r < 24; r++) { let best = -1, bd = 1e9;
     for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
       const a = cx + i, b = cy + j; if (!inMap(a, b) || !passable(G, b * N + a, veh, p)) continue;
-      const d = (a + .5 - x) ** 2 + (b + .5 - y) ** 2; if (d < bd) { bd = d; best = b * N + a; } }
+      const d = (a + .5 - x) * (a + .5 - x) + (b + .5 - y) * (b + .5 - y); if (d < bd) { bd = d; best = b * N + a; } }
     if (best >= 0) return best; }
   return cy * N + cx;
 }
@@ -204,8 +204,8 @@ function goTo(G, u, tx, ty, target, near, cap) {
 }
 function turn(a, b, max) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + clamp(d, -max, max); }
 function steer(u, dx, dy, sp, rate) {
-  const want = Math.atan2(dy, dx); u.a = turn(u.a, want, rate);
-  if (rate < 1) { const al = Math.cos(want - u.a); sp *= u.cls === 'air' ? Math.max(.5, al) : Math.max(0, al * al * al); }
+  const want = C.atan2(dy, dx); u.a = turn(u.a, want, rate);
+  if (rate < 1) { const al = C.cos(want - u.a); sp *= u.cls === 'air' ? Math.max(.5, al) : Math.max(0, al * al * al); }
   u.vx = dx * sp; u.vy = dy * sp; u.mv = 1;
 }
 
@@ -278,8 +278,8 @@ function exec(G, p, c) {
       let w = mine.filter(u => u.type === 'worker'); const m = made[made.length >> 1]; if (!w.length) w = G.units.filter(u => u.p === p && u.type === 'worker').map(u => [hyp(u.x - m.cx, u.y - m.cy) + (u.o.t === 'build' ? 25 : 0), u]).sort((a, b) => a[0] - b[0] || a[1].id - b[1].id).slice(0, made.length > 5 ? 3 : 2).map(a => a[1]);
       const part = Math.ceil(made.length / Math.max(1, w.length)); w.forEach((u, i) => { const L = made.slice(i * part, i * part + part).map(b => b.id); if (!L.length) return; if (u.o.t === 'build') (u.o.then = u.o.then || []).push(...L); else setOrder(u, { t: 'build', id: L[0], then: L.slice(1) }); });
       G.units.forEach(u => { if (u.cls !== 'air') eject(G, u); }); break; }
-    case 'enter': { const b = G.byId.get(c.id); if (b && b.p === p && BLDS[b.type].holds) { let n = BLDS[b.type].holds - (b.in || []).length; mine.sort((a, q) => hyp(a.x - b.cx, a.y - b.cy) - hyp(q.x - b.cx, q.y - b.cy)); mine.forEach(u => { if (u.cls === 'inf' && u.type !== 'worker' && n-- > 0) setOrder(u, { t: 'enter', id: b.id }); }); } break; }
-    case 'leave': { const b = G.byId.get(c.id); if (b && b.p === p) empty(G, b, 1); break; }
+    case 'enter': { const b = G.byId.get(c.id); if (b && b.k === 'b' && b.p === p && BLDS[b.type].holds) { let n = BLDS[b.type].holds - (b.in || []).length; mine.sort((a, q) => hyp(a.x - b.cx, a.y - b.cy) - hyp(q.x - b.cx, q.y - b.cy)); mine.forEach(u => { if (u.cls === 'inf' && u.type !== 'worker' && n-- > 0) setOrder(u, { t: 'enter', id: b.id }); }); } break; }
+    case 'leave': { const b = G.byId.get(c.id); if (b && b.k === 'b' && b.p === p) empty(G, b, 1); break; }
     case 'shelter': mine.forEach(u => { if (u.type === 'worker') setOrder(u, { t: 'shelter', end: G.tick + 150 }); }); break;
     case 'mine': mine.forEach(u => { if (u.type !== 'engineer' || P.res.steel < C.MINE.cost || G.mines.filter(m => m.p === p).length >= C.MINE.max) return; const t = G.ter[cellOf(u.x, u.y)]; if (t === WATER || G.mines.some(m => hyp(m.x - u.x, m.y - u.y) < 1)) return; P.res.steel -= C.MINE.cost; G.mines.push({ id: G.nid++, p, x: u.x, y: u.y, at: G.tick + 15 }); G.ev.push({ t: 'mined', p, x: u.x, y: u.y }); }); break;
     case 'stop': mine.forEach(u => { setOrder(u, { t: 'idle' }); u.hx = u.x; u.hy = u.y; }); break;
@@ -293,16 +293,16 @@ function exec(G, p, c) {
       G.units.forEach(u => { if (u.cls !== 'air') eject(G, u); });
       break; }
     case 'train': {
-      const d = UNITS[c.type]; if (!d || (d.only && d.only !== P.country) || lockReason(G, p, 'u', c.type, c.rush)) break;
+      const d = UNITS[c.type]; if (!d || c.type === 'drone' || (d.only && d.only !== P.country) || lockReason(G, p, 'u', c.type, c.rush)) break;
       let m = makers(G, p, c.type); if (c.id) m = m.filter(b => b.id === c.id);
       m.sort((a, b) => a.q.length / (a.type === 'mega' ? 2 : 1) - b.q.length / (b.type === 'mega' ? 2 : 1) || a.id - b.id);
       if (m[0] && m[0].q.length < 10) { pay(P, d.cost, c.rush ? C.RUSH.cost : 1); m[0].q.push(c.rush ? { type: c.type, t: 0, r: 1 } : { type: c.type, t: 0 }); } break; }
     case 'cancel': { const b = c.id ? G.byId.get(c.id) : G.blds.filter(b => b.p === p && b.q.some(q => q.type === c.type)).sort((a, b) => b.q.length - a.q.length)[0];
-      if (!b || b.p !== p) break; let i = b.q.length - 1; while (i >= 0 && b.q[i].type !== c.type) i--; if (i >= 0) { pay(P, UNITS[c.type].cost, b.q[i].r ? -C.RUSH.cost : -1); b.q.splice(i, 1); } break; }
+      if (!b || b.k !== 'b' || b.p !== p) break; let i = b.q.length - 1; while (i >= 0 && b.q[i].type !== c.type) i--; if (i >= 0) { pay(P, UNITS[c.type].cost, b.q[i].r ? -C.RUSH.cost : -1); b.q.splice(i, 1); } break; }
     case 'research': { if (!RESEARCH[c.type] || lockReason(G, p, 'r', c.type)) break; const r = RESEARCH[c.type];
       const b = G.blds.find(b => b.p === p && b.type === r.at && b.done && !b.rs); pay(P, r.cost); b.rs = { type: c.type, t: 0 }; P.resch[c.type] = 1; break; }
     case 'rally': for (const i of c.ids || [c.id]) { const b = G.byId.get(i); if (b && b.k === 'b' && b.p === p) b.rally = c.clear ? null : { x: Math.max(G.lo + .5, Math.min(G.hi - .5, c.x)), y: Math.max(G.lo + .5, Math.min(G.hi - .5, c.y)), id: c.nid || 0, n: 0 }; } break;
-    case 'sell': { const b = G.byId.get(c.id); if (b && b.p === p && b.k === 'b' && b.type !== 'hq') { pay(P, BLDS[b.type].cost, -.5 * (b.done ? b.hp / b.max : 1)); RES.forEach(k => P.res[k] = Math.round(P.res[k])); b.hp = 0; b.sold = 1; } break; }
+    case 'sell': { const b = G.byId.get(c.id); if (b && b.p === p && b.k === 'b' && b.type !== 'hq' && b.hp > 0) { pay(P, BLDS[b.type].cost, -.5 * (b.done ? b.hp / b.max : 1)); RES.forEach(k => P.res[k] = Math.round(P.res[k])); b.hp = 0; b.sold = 1; } break; }
     case 'super': { if (!P.ready) break; const s = G.blds.find(b => b.p === p && b.type === 'silo' && b.done); if (!s) break;
       P.ready = false; P.charge = 0; launch(G, p, c.x, c.y); break; }
     case 'trade': if (RES.includes(c.from) && RES.includes(c.to) && c.from !== c.to && P.res[c.from] >= C.TRADE.give) { P.res[c.from] -= C.TRADE.give; P.res[c.to] += C.TRADE.get; } break;
@@ -317,7 +317,7 @@ function launch(G, p, x, y) {
   G.players[p].spy = { x, y, until: G.tick + 160 }; // you can watch your own strike land
   G.ev.push({ t: 'super', p, k, x, y });
   if (k === 'airstrike') for (let i = 0; i < 9; i++) { const s = (i - 4) * 1.5; S(s * .7071, -s * .7071, 40 + i * 2, 2.6, 330); }
-  if (k === 'barrage') for (let i = 0; i < 14; i++) { const a = rnd(G) * 6.283, r = Math.sqrt(rnd(G)) * 5.2; S(Math.cos(a) * r, Math.sin(a) * r, 40 + i * 3, 2.2, 250); }
+  if (k === 'barrage') for (let i = 0; i < 14; i++) { const a = rnd(G) * 6.283, r = Math.sqrt(rnd(G)) * 5.2; S(C.cos(a) * r, C.sin(a) * r, 40 + i * 3, 2.2, 250); }
   if (k === 'emp') S(0, 0, 40, 8.5, 650);
 }
 
@@ -346,7 +346,7 @@ function stepWorker(G, u) {
         if (!G.byId.get(o.id)) autoGather(G, u, u.lastRes); else { o.s = 'go'; u.wt = 0; } }
       else goTo(G, u, b.cx, b.cy, b, .1); return; }
     const n = G.byId.get(o.id); if (!n) { if (u.carry) { o.s = 'back'; u.wt = 0; } else autoGather(G, u, u.lastRes); return; }
-    if (edge(u, n) < .75) { u.a = turn(u.a, Math.atan2(n.cy - u.y, n.cx - u.x), .5); u.work = 1;
+    if (edge(u, n) < .75) { u.a = turn(u.a, C.atan2(n.cy - u.y, n.cx - u.x), .5); u.work = 1;
       if (u.ck !== n.kind) { u.ck = n.kind; u.carry = 0; }
       const rate = C.CARRY / C.GATHER_TIME / TPS * P.mul.economy * (P.c.gather[n.kind] || 1) * (1 + .2 * P.up.gather);
       const g = Math.min(rate, n.amt); u.carry += g; n.amt -= g;
@@ -358,7 +358,7 @@ function stepWorker(G, u) {
     if (!b || b.p !== u.p || (b.done && b.hp >= b.max)) { const t = o.then && o.then.shift(); if (t) { const r = o.then; setOrder(u, { t: 'build', id: t, then: r }); } else {
       if (b && b.p === u.p && b.type === 'depot') { let n = null, bd = 9; for (const e of G.nodes) { const d = hyp(e.cx - b.cx, e.cy - b.cy); if (d < bd) { bd = d; n = e; } } if (n) { gather(u, n); return; } }
       autoGather(G, u, u.lastRes); } return; }
-    if (edge(u, b) < .95) { u.a = turn(u.a, Math.atan2(b.cy - u.y, b.cx - u.x), .5); u.work = 1; b.bt = (b.bt | 0) + 1; }
+    if (edge(u, b) < .95) { u.a = turn(u.a, C.atan2(b.cy - u.y, b.cx - u.x), .5); u.work = 1; b.bt = (b.bt | 0) + 1; }
     else goTo(G, u, b.cx, b.cy, b, .1);
   }
 }
@@ -410,7 +410,7 @@ function fire(G, u, d, e) {
   if (d.wt === 'hack') { e.dis = G.tick + 55; hurt(G, e, d.dmg, u); G.ev.push({ t: 'hack', id: u.id, to: e.id, x, y, tx: ex, ty: ey }); return; }
   if (d.slows && e.k === 'u') e.slow = G.tick + 14;
   if (d.wt === 'rail') { // goes through everything in a line
-    const a = Math.atan2(ey - y, ex - x), cx = Math.cos(a), cy = Math.sin(a), R = d.range + 1.5; for (const v of G.units) { if (v.p === p || v.cls === 'air' || v.hp <= 0) continue; const f = (v.x - x) * cx + (v.y - y) * cy, s = Math.abs((v.x - x) * -cy + (v.y - y) * cx); if (v === e || (f > 0 && f < R && s < v.r + .15)) hurt(G, v, dealt(G, p, d, v, x, y, u), u); }
+    const a = C.atan2(ey - y, ex - x), cx = C.cos(a), cy = C.sin(a), R = d.range + 1.5; for (const v of G.units) { if (v.p === p || v.cls === 'air' || v.hp <= 0) continue; const f = (v.x - x) * cx + (v.y - y) * cy, s = Math.abs((v.x - x) * -cy + (v.y - y) * cx); if (v === e || (f > 0 && f < R && s < v.r + .15)) hurt(G, v, dealt(G, p, d, v, x, y, u), u); }
     if (e.k === 'b') hurt(G, e, dealt(G, p, d, e, x, y, u), u); G.ev.push({ t: 'fire', id: u.id, p, ty: u.type, wt: d.wt, x, y, to: 0, tx: x + cx * R, tz: y + cy * R, dl: 0, bld: e.k === 'b' }); return; }
   const L = hyp(ex - x, ey - y), dl = d.shot ? Math.max(1, Math.round(L / d.shot * TPS)) : d.jet ? 4 : 0;
   G.ev.push({ t: 'fire', id: u.id, p, ty: u.type, wt: d.wt, x, y, to: e.id, tx: ex, tz: ey, dl, air: e.cls === 'air', bld: e.k === 'b' });
@@ -433,13 +433,13 @@ function engage(G, u, e, leash) {
   if (d.jet) {
     if (u.pass) { const L = hyp(u.pass.x - u.x, u.pass.y - u.y); if (L < 1 || G.tick > u.pass.t) u.pass = null; else { steer(u, (u.pass.x - u.x) / L, (u.pass.y - u.y) / L, d.speed * G.players[u.p].mul.speed / TPS, .22); return; } }
     const L = hyp(ex - u.x, ey - u.y) || 1; steer(u, (ex - u.x) / L, (ey - u.y) / L, d.speed * G.players[u.p].mul.speed / TPS, .22);
-    if (dist < d.range) { if (u.cd <= 0) { fire(G, u, d, e); u.cd = d.cd * TPS; } u.pass = { x: clamp(u.x + Math.cos(u.a) * 9, G.lo + 1, G.hi - 1), y: clamp(u.y + Math.sin(u.a) * 9, G.lo + 1, G.hi - 1), t: G.tick + 28 }; }
+    if (dist < d.range) { if (u.cd <= 0) { fire(G, u, d, e); u.cd = d.cd * TPS; } u.pass = { x: clamp(u.x + C.cos(u.a) * 9, G.lo + 1, G.hi - 1), y: clamp(u.y + C.sin(u.a) * 9, G.lo + 1, G.hi - 1), t: G.tick + 28 }; }
     return;
   }
-  const want = Math.atan2(ey - u.y, ex - u.x); u.ta = turn(u.ta, want, .5);
+  const want = C.atan2(ey - u.y, ex - u.x); u.ta = turn(u.ta, want, .5);
   if (d.min && dist < d.min) { const L = hyp(ex - u.x, ey - u.y) || 1; if (u.o.t === 'attack') return; goTo(G, u, u.x - (ex - u.x) / L * 3, u.y - (ey - u.y) / L * 3, null, .2); return; }
   if (dist <= d.range) { if (!d.turret) u.a = turn(u.a, want, u.cls === 'inf' ? 1 : .35);
-    let off = want - (d.turret ? u.ta : u.a); off = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
+    let off = want - (d.turret ? u.ta : u.a); off = Math.abs(C.atan2(C.sin(off), C.cos(off)));
     if (u.cd <= 0 && off < .35) { fire(G, u, d, e); u.cd = d.cd * TPS; } u.stuck = 0; return; }
   if (u.wall) { const w = G.byId.get(u.wall); if (w && w.hp > 0 && distTo(u, w) < d.range && VS[d.wt] && VS[d.wt].bld) { if (u.cd <= 0) { fire(G, u, d, w); u.cd = d.cd * TPS; } return; } u.wall = 0; }
   if (leash && hyp(u.x - u.hx, u.y - u.hy) > leash) { u.tgt = 0; u.al = null; u.o = { t: 'move', x: u.hx, y: u.hy, home: 1 }; return; }
@@ -449,7 +449,7 @@ function engage(G, u, e, leash) {
 function stepCapture(G, u) {
   const b = G.byId.get(u.o.id); if (!b || b.p === u.p || b.hp <= 0) { setOrder(u, { t: 'idle' }); u.hx = u.x; u.hy = u.y; return; }
   if (edge(u, b) > .95) { goTo(G, u, b.cx, b.cy, b, .1); return; }
-  u.work = 1; u.a = turn(u.a, Math.atan2(b.cy - u.y, b.cx - u.x), .5); b.capT = G.tick; b.cap = (b.cap || 0) + 1 / (60 + 90 * b.hp / b.max);   // damaged buildings are quicker to take
+  u.work = 1; u.a = turn(u.a, C.atan2(b.cy - u.y, b.cx - u.x), .5); b.capT = G.tick; b.cap = (b.cap || 0) + 1 / (60 + 90 * b.hp / b.max);   // damaged buildings are quicker to take
   if (b.cap < 1) return; const was = b.p; mark(G, b, 0); if (b.rs) { delete G.players[was].resch[b.rs.type]; b.rs = null; } b.p = u.p; b.q = []; b.rally = null; b.cap = 0; b.tgt = 0; b.seen = [true, true]; mark(G, b, 1);
   if (b.type === 'silo') { G.players[was].charge = 0; G.players[was].ready = false; } u.hp = 0; u.gone = 1; tally(G); G.ev.push({ t: 'captured', id: b.id, p: u.p, ty: b.type, x: b.cx, y: b.cy });
 }
@@ -510,7 +510,7 @@ function stepUnit(G, u) {
     if (u.al && o.t === 'idle') { if (G.tick < u.al[2] && !goTo(G, u, u.al[0], u.al[1], null, 1)) return; u.al = null; u.o = { t: 'move', x: u.hx, y: u.hy, home: 1 }; return; } }
   if (o.t === 'move' && d.range && (o.home || d.turret)) { // on the way home anyone stops to shoot; tanks can fire while driving
     if ((G.tick + u.id) % 4 === 0) { const a = acquire(G, u.x, u.y, u.p, d, d.range, u); u.tgt = a ? a.id : 0; e = a; if (a && o.home) { u.o = { t: 'idle' }; return engage(G, u, a, 9); } }
-    if (e && distTo(u, e) <= d.range) { const w = Math.atan2((e.cy || e.y) - u.y, (e.cx || e.x) - u.x); u.ta = turn(u.ta, w, .5); const q = w - u.ta; if (u.cd <= 0 && Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) < .35) { fire(G, u, d, e); u.cd = d.cd * TPS; } if (goTo(G, u, o.x, o.y, null, .25, o.cap)) { u.o = { t: 'idle' }; u.hx = u.x; u.hy = u.y; } return; } }
+    if (e && distTo(u, e) <= d.range) { const w = C.atan2((e.cy || e.y) - u.y, (e.cx || e.x) - u.x); u.ta = turn(u.ta, w, .5); const q = w - u.ta; if (u.cd <= 0 && Math.abs(C.atan2(C.sin(q), C.cos(q))) < .35) { fire(G, u, d, e); u.cd = d.cd * TPS; } if (goTo(G, u, o.x, o.y, null, .25, o.cap)) { u.o = { t: 'idle' }; u.hx = u.x; u.hy = u.y; } return; } }
   if (o.t === 'move' || o.t === 'amove' || o.t === 'patrol') {
     if (u.wall && d.range) { const w = G.byId.get(u.wall); if (w && w.hp > 0 && o.t !== 'move') { return engage(G, u, w, 0); } u.wall = 0; }
     if (d.turret) u.ta = turn(u.ta, u.a, .2);
@@ -538,7 +538,7 @@ function stepBld(G, b) {
   if (d.gun && fortLv(P)) d = { ...d, ...d.gun };
   if (d.dmg) { if (b.cd > 0) b.cd -= rate; let e = b.tgt ? G.byId.get(b.tgt) : null;
     if ((G.tick + b.id) % 4 === 0 || !e || e.hp <= 0) { e = acquire(G, b.cx, b.cy, b.p, d, d.range, b); b.tgt = e ? e.id : 0; }
-    if (e) { const ex = e.cx || e.x, ey = e.cy || e.y; b.ta = turn(b.ta, Math.atan2(ey - b.cy, ex - b.cx), .4); if (b.cd <= 0) { fire(G, b, d, e); b.cd = d.cd * TPS; } } }
+    if (e) { const ex = e.cx || e.x, ey = e.cy || e.y; b.ta = turn(b.ta, C.atan2(ey - b.cy, ex - b.cx), .4); if (b.cd <= 0) { fire(G, b, d, e); b.cd = d.cd * TPS; } } }
   if (b.type === 'repair' && G.tick % 5 === 0 && !P.low) { for (const u of G.units) if (u.p === b.p && u.cls === 'veh' && u.hp < u.max && hyp(u.x - b.cx, u.y - b.cy) < 9) { u.hp = Math.min(u.max, u.hp + u.max * .012); u.fix = G.tick; }
     for (const e of G.blds) if (e.p === b.p && e.done && e.hp < e.max && hyp(e.cx - b.cx, e.cy - b.cy) < 9) e.hp = Math.min(e.max, e.hp + e.max * .003); }
   if (b.type === 'drones' && !P.low) { b.dt = (b.dt | 0) + 1; if (b.dt >= UNITS.drone.time * TPS) { b.dt = 0; if (G.units.filter(u => u.p === b.p && u.type === 'drone').length < 4) spawn(G, b, 'drone'); } }
@@ -550,7 +550,7 @@ function spawn(G, b, type) {
   G.ev.push({ t: 'spawn', p: b.p, id: u.id, ty: type });
   if (type === 'worker') { const n = b.rally && G.byId.get(b.rally.id); if (n && n.k === 'n') gather(u, n); else if (b.rally && !b.rally.id) setOrder(u, { t: 'move', x: b.rally.x, y: b.rally.y }); else autoGather(G, u); }
   else if (b.rally) { // line up around the chosen spot instead of piling on top of it
-    const r = b.rally, n = r.n = ((r.n | 0) + 1) % 40, q = n * 2.4, d = .62 * Math.sqrt(n) * (UNITS[type].cls === 'inf' ? 1 : 1.5); setOrder(u, { t: 'amove', x: Math.max(G.lo + .5, Math.min(G.hi - .5, r.x + Math.cos(q) * d)), y: Math.max(G.lo + .5, Math.min(G.hi - .5, r.y + Math.sin(q) * d)) }); }
+    const r = b.rally, n = r.n = ((r.n | 0) + 1) % 40, q = n * 2.4, d = .62 * Math.sqrt(n) * (UNITS[type].cls === 'inf' ? 1 : 1.5); setOrder(u, { t: 'amove', x: Math.max(G.lo + .5, Math.min(G.hi - .5, r.x + C.cos(q) * d)), y: Math.max(G.lo + .5, Math.min(G.hi - .5, r.y + C.sin(q) * d)) }); }
   else setOrder(u, { t: 'amove', x: b.cx + 4.5 * f + (rnd(G) - .5) * 2, y: b.cy - 4.5 * f + (rnd(G) - .5) * 2 });
 }
 function tally(G) {
@@ -561,7 +561,7 @@ function tally(G) {
 }
 function vision(G) {
   for (const P of G.players) P.vis.fill(0);
-  const see = (p, x, y, r) => { const V = G.players[p].vis, E = G.players[p].exp, r2 = r * r; for (let j = Math.max(0, Math.ceil(y - r)); j <= Math.min(N - 1, y + r); j++) { const w = Math.sqrt(Math.max(0, r2 - (j + .5 - y) ** 2)); const a = Math.max(0, Math.round(x - w)), b = Math.min(N, Math.round(x + w)); V.fill(1, j * N + a, j * N + b); E.fill(1, j * N + a, j * N + b); } };
+  const see = (p, x, y, r) => { const V = G.players[p].vis, E = G.players[p].exp, r2 = r * r; for (let j = Math.max(0, Math.ceil(y - r)); j <= Math.min(N - 1, y + r); j++) { const w = Math.sqrt(Math.max(0, r2 - (j + .5 - y) * (j + .5 - y))); const a = Math.max(0, Math.round(x - w)), b = Math.min(N, Math.round(x + w)); V.fill(1, j * N + a, j * N + b); E.fill(1, j * N + a, j * N + b); } };
   for (const u of G.units) see(u.p, u.x, u.y, UNITS[u.type].sight + (G.hill[cellOf(u.x, u.y)] ? 2 : 0));
   for (const b of G.blds) see(b.p, b.cx, b.cy, b.done ? BLDS[b.type].sight + b.s / 2 + (b.type === 'tower' ? 2 * fortLv(G.players[b.p]) : 0) : 3);
   for (const s of G.posts || []) if (s.own >= 0) see(s.own, s.x, s.y, C.POST.sight);
@@ -575,7 +575,7 @@ function vision(G) {
 /* ---------- one step of the game clock ---------- */
 function step(G) {
   if (G.over) return; G.tick++; if (G.tick === pushAt(G)) G.ev.push({ t: 'push' });
-  const q = G.queue; G.queue = []; for (const [p, c] of q) exec(G, p, c);
+  const q = G.queue; G.queue = []; for (const [p, c] of q) try { exec(G, p, c); } catch (e) { /* a nonsense order is ignored, the same way on both sides */ }
   G.hash = [[], []]; for (let i = 0; i < 576; i++) { G.hash[0].push([]); G.hash[1].push([]); }
   for (const u of G.units) { u.px = u.x; u.py = u.y; u.vx = 0; u.vy = 0; u.mv = 0; G.hash[u.p][clamp(u.y >> 2, 0, 23) * 24 + clamp(u.x >> 2, 0, 23)].push(u); }
   for (const u of G.units) stepUnit(G, u);
@@ -618,6 +618,12 @@ function step(G) {
   if (G.tick % 50 === 0) for (const P of G.players) if (P.res.food < 50 && !G.units.some(u => u.p === P.id && u.type === 'worker') && !G.blds.some(b => b.p === P.id && b.q.some(q => q.type === 'worker'))) P.res.food = 50;
   for (const P of G.players) if (P.ai) root.AI ? root.AI(G, P) : G.ai && G.ai(G, P);
 }
+/* a short fingerprint of the match, to check that both players still see the same battle */
+function hash(G) { let h = 2166136261; const s = JSON.stringify([G.tick, G.rs, G.nid, G.units.map(u => [u.id, u.x, u.y, u.hp]), G.blds.map(b => [b.id, b.hp, b.p]), G.players.map(p => [p.res, p.pop]), G.posts.map(q => [q.own, q.prog])]); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
+/* keep only what a real order can contain */
+const ORDERS = new Set(['move', 'amove', 'patrol', 'attack', 'gather', 'assist', 'explore', 'hold', 'job', 'repair', 'capture', 'line', 'enter', 'leave', 'shelter', 'mine', 'stop', 'place', 'train', 'cancel', 'research', 'rally', 'sell', 'super', 'trade', 'resign']);
+function tidy(c) { if (!c || typeof c !== 'object' || !ORDERS.has(c.t)) return null; const o = { t: c.t }; for (const k of ['x', 'y', 'x0', 'y0', 'x1', 'y1', 'id', 'nid', 'n', 'rush', 'clear']) if (c[k] != null) { const v = +c[k]; if (!isFinite(v) || Math.abs(v) > 1e7) return null; o[k] = v; } for (const k of ['type', 'kind', 'from', 'to']) if (typeof c[k] === 'string' && c[k].length < 16) o[k] = c[k]; if (Array.isArray(c.ids)) o.ids = c.ids.filter(Number.isInteger).slice(0, 400);
+  if (['move', 'amove', 'patrol', 'super', 'place'].includes(o.t) && (o.x == null || o.y == null) || o.t === 'line' && [o.x0, o.y0, o.x1, o.y1].some(v => !Number.isInteger(v) || v < 0 || v >= N) || o.t === 'place' && !(Number.isInteger(o.x) && Number.isInteger(o.y)) || o.t === 'rally' && !o.clear && (o.x == null || o.y == null)) return null; return o; }
 function odds(a, b) { // equal spending, from the same numbers the fight uses
   const A = UNITS[a.type], B = UNITS[b.type] || BLDS[b.type], money = c => RES.reduce((s, k) => s + (c[k] || 0), 0) || 60, hit = (x, y, cy) => { if (!x.dmg || !VS[x.wt]) return 0; let m = VS[x.wt][cy]; if (y.evade && ['snipe', 'siege', 'shell'].includes(x.wt)) m *= y.evade; if (y.resist && ['bullet', 'turret', 'heavy', 'snipe'].includes(x.wt)) m *= y.resist; return x.dmg * m / x.cd * (x.splash > 1 ? 1.5 : 1) * (.7 + Math.min(12, x.range) * .06); };
   const f = hit(A, B, b.cls) / B.hp * money(B.cost), r = hit(B, A, a.cls) / A.hp * money(A.cost); if (!f) return 0; if (!r) return 9; return f / r;
@@ -637,6 +643,6 @@ function load(text) {
   for (const e of [...G.units, ...G.blds, ...G.nodes]) G.byId.set(e.id, e); for (const n of G.nodes) mark(G, n, 1); for (const b of G.blds) mark(G, b, OCC[b.type] ? OCC[b.type] + b.p : 1);
   tally(G); vision(G); return G;
 }
-const API = { postLead, pushed, popCap, fortLv, pushAt, lineCells, mineSeen, shielded, odds, save, load, explored, create, step, cmd, canPlace, lockReason, canSee, makers, findNode, nearDrop, nearestFree, cellOf, hillAt, riverD, useMap, get MAP() { return MAP; }, stealthy, visB, distTo, edge, mir, rnd, nodeCrowd, TER: { GROUND, WATER, BRIDGE, FOREST, RUIN, CRAG, FORD, OUT }, exec, researchCost };
+const API = { hash, tidy, postLead, pushed, popCap, fortLv, pushAt, lineCells, mineSeen, shielded, odds, save, load, explored, create, step, cmd, canPlace, lockReason, canSee, makers, findNode, nearDrop, nearestFree, cellOf, hillAt, riverD, useMap, get MAP() { return MAP; }, stealthy, visB, distTo, edge, mir, rnd, nodeCrowd, TER: { GROUND, WATER, BRIDGE, FOREST, RUIN, CRAG, FORD, OUT }, exec, researchCost };
 root.SIM = API; if (typeof module !== 'undefined') module.exports = API;
 })(typeof self !== 'undefined' ? self : globalThis);

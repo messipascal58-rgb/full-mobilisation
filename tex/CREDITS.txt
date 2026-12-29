@@ -25,3 +25,5 @@ Helicopters and jets, all CC BY 4.0, simplified, recoloured and split into parts
 - "MiG 29" by UZ Labs  https://sketchfab.com/3d-models/mig-29-f04c8e99765c4d7e875476998ec5c2f3
 - "SU-27 (Low Poly)" by Jawa  https://sketchfab.com/3d-models/su-27-low-poly-2359084675354931ae8f205408aa2fd3
 Night sky photo: Kloppenheim 02 (Pure Sky), polyhaven.com, CC0. Darkened, moon cleaned up.
+
+Online play uses PeerJS (peerjs.com), MIT licence.

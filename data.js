@@ -1,6 +1,12 @@
 // ALL GAME SETTINGS LIVE HERE. To add a country, add an entry to COUNTRIES.
 (function (root) {
 const C = {};
+// Sine, cosine and angle, worked out from plain + - * / so that every phone and browser gets exactly the same answer.
+// Online matches depend on this: both players run the same battle and only swap orders.
+const wave = (x, q) => { const k = Math.round(x * .6366197723675814), r = x - k * 1.5707963267341256 - k * 6.077100506506192e-11, z = r * r, n = ((k + q) % 4 + 4) % 4; const v = n % 2 ? 1 + z * (-.5 + z * (.0416666666666666 + z * (-.00138888888888741 + z * (2.48015872894767e-5 + z * (-2.75573143513907e-7 + z * 2.08757232129818e-9))))) : r + r * z * (-.166666666666666 + z * (.00833333333332249 + z * (-.000198412698298579 + z * (2.75573137070701e-6 + z * (-2.50507602534069e-8 + z * 1.58969099521155e-10))))); return n > 1 ? -v : v; };
+const atan = x => { const s = x < 0; if (s) x = -x; let o = 0; if (x > 2.414213562373095) { o = 1.5707963267948966; x = -1 / x; } else if (x > .4142135623730951) { o = .7853981633974483; x = (x - 1) / (x + 1); } const z = x * x; let p = 0; for (let i = 25; i > 0; i -= 2) p = 1 / i - z * p; const v = o + x * p; return s ? -v : v; };
+C.sin = x => wave(x, 0); C.cos = x => wave(x, 1);
+C.atan2 = (y, x) => x > 0 ? atan(y / x) : x < 0 ? (y >= 0 ? atan(y / x) + Math.PI : atan(y / x) - Math.PI) : y > 0 ? Math.PI / 2 : y < 0 ? -Math.PI / 2 : 0;
 C.N = 96;           // map is N x N tiles
 C.TPS = 10;         // game clock: steps per second
 C.POP = [0, 100, 130, 160]; C.POP_UP = 10;   // army limit in each age, and what each camp adds
