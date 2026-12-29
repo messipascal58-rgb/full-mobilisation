@@ -28,6 +28,7 @@ function makeTerrain() {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = y * N + x, d = riverD(x, y); if (x < MAP.lo || y < MAP.lo || x >= MAP.hi || y >= MAP.hi) { t[i] = OUT; continue; }
     if (MAP.mountK(x, y) > .3 && d > 2.7) { t[i] = CRAG; continue; }
+    if (MAP.blocks) { const has = L => L.some(q => x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h); if (has(MAP.blocks)) { t[i] = CRAG; continue; } if (has(MAP.lots)) { t[i] = RUIN; continue; } }
     if (d < 2.7) { const c = MAP.span(x, y); t[i] = c ? (c.ford ? FORD : BRIDGE) : WATER; continue; }
     for (const [a, b, r] of MAP.forest) for (const [cx, cy] of [[a, b], [mir(a), mir(b)]])
       if (hyp(x - cx, y - cy) < r && d > 4) t[i] = FOREST;
@@ -284,7 +285,7 @@ function exec(G, p, c) {
       if (!b || b.p !== p) break; let i = b.q.length - 1; while (i >= 0 && b.q[i].type !== c.type) i--; if (i >= 0) { pay(P, UNITS[c.type].cost, b.q[i].r ? -C.RUSH.cost : -1); b.q.splice(i, 1); } break; }
     case 'research': { if (!RESEARCH[c.type] || lockReason(G, p, 'r', c.type)) break; const r = RESEARCH[c.type];
       const b = G.blds.find(b => b.p === p && b.type === r.at && b.done && !b.rs); pay(P, r.cost); b.rs = { type: c.type, t: 0 }; P.resch[c.type] = 1; break; }
-    case 'rally': { const b = G.byId.get(c.id); if (b && b.p === p) b.rally = { x: c.x, y: c.y, id: c.nid || 0 }; break; }
+    case 'rally': for (const i of c.ids || [c.id]) { const b = G.byId.get(i); if (b && b.k === 'b' && b.p === p) b.rally = c.clear ? null : { x: Math.max(G.lo + .5, Math.min(G.hi - .5, c.x)), y: Math.max(G.lo + .5, Math.min(G.hi - .5, c.y)), id: c.nid || 0, n: 0 }; } break;
     case 'sell': { const b = G.byId.get(c.id); if (b && b.p === p && b.k === 'b' && b.type !== 'hq') { pay(P, BLDS[b.type].cost, -.5 * (b.done ? b.hp / b.max : 1)); RES.forEach(k => P.res[k] = Math.round(P.res[k])); b.hp = 0; b.sold = 1; } break; }
     case 'super': { if (!P.ready) break; const s = G.blds.find(b => b.p === p && b.type === 'silo' && b.done); if (!s) break;
       P.ready = false; P.charge = 0; launch(G, p, c.x, c.y); break; }
@@ -531,7 +532,9 @@ function spawn(G, b, type) {
   const u = addUnit(G, b.p, type, b.cx + (air ? 0 : (b.s / 2 + .5) * f * .6), b.cy + (air ? 0 : -(b.s / 2 + .6) * f)); P.stats.trained++; P.pop += UNITS[type].pop;
   G.ev.push({ t: 'spawn', p: b.p, id: u.id, ty: type });
   if (type === 'worker') { const n = b.rally && G.byId.get(b.rally.id); if (n && n.k === 'n') gather(u, n); else if (b.rally && !b.rally.id) setOrder(u, { t: 'move', x: b.rally.x, y: b.rally.y }); else autoGather(G, u); }
-  else { const r = b.rally || { x: b.cx + 4.5 * f, y: b.cy - 4.5 * f }; setOrder(u, { t: 'amove', x: r.x + (rnd(G) - .5) * 2, y: r.y + (rnd(G) - .5) * 2 }); }
+  else if (b.rally) { // line up around the chosen spot instead of piling on top of it
+    const r = b.rally, n = r.n = ((r.n | 0) + 1) % 40, q = n * 2.4, d = .62 * Math.sqrt(n) * (UNITS[type].cls === 'inf' ? 1 : 1.5); setOrder(u, { t: 'amove', x: Math.max(G.lo + .5, Math.min(G.hi - .5, r.x + Math.cos(q) * d)), y: Math.max(G.lo + .5, Math.min(G.hi - .5, r.y + Math.sin(q) * d)) }); }
+  else setOrder(u, { t: 'amove', x: b.cx + 4.5 * f + (rnd(G) - .5) * 2, y: b.cy - 4.5 * f + (rnd(G) - .5) * 2 });
 }
 function tally(G) {
   for (const P of G.players) { P.pop = 0; P.make = 0; P.use = 0; P.has = {}; }
