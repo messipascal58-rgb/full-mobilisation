@@ -6,9 +6,9 @@ C.TPS = 10;         // game clock: steps per second
 C.POP = [0, 100, 130, 160]; C.POP_UP = 10;   // army limit in each age, and what each camp adds
 C.RES = ['food', 'steel', 'oil', 'tech'];
 
-// ratings are 1-5 and always add up to 12. gather = speed multiplier per resource.
+// ratings are 1-5. The totals differ a little because some points are worth more in a real match; tuned from full matches. gather = speed multiplier per resource.
 C.COUNTRIES = {
-  usa: { name: 'USA', power: 3, armour: 2, speed: 3, economy: 4,
+  usa: { name: 'USA', power: 3, armour: 3, speed: 3, economy: 4,
     gather: { tech: 1.25, steel: 0.96 }, unique: 'bomber', building: 'drones', superp: 'airstrike',
     superName: 'Air strike', blurb: 'Rich and high-tech. Win from the sky.' },
   russia: { name: 'Russia', power: 4, armour: 4, speed: 1, economy: 3,
@@ -24,7 +24,7 @@ C.PER_POINT = { power: 0.06, armour: 0.06, speed: 0.06, economy: 0.05 };
 // damage multiplier: weapon type -> target class
 C.VS = {
   bullet: { inf: 1.0, veh: 0.3, air: 0.5, bld: 0.25 },
-  rocket: { inf: 0.25, veh: 1.9, air: 1.0, bld: 0.9 },
+  rocket: { inf: 0.25, veh: 2.5, air: 1.0, bld: 0.9 },
   shell:  { inf: 1.1, veh: 1.0, air: 0, bld: 0.8 },
   siege:  { inf: 1.0, veh: 0.7, air: 0, bld: 1.9 },
   flak:   { inf: 0.35, veh: 0.2, air: 2.2, bld: 0.1 },
@@ -35,7 +35,7 @@ C.VS = {
   snipe:  { inf: 1.0, veh: 0.1, air: 0, bld: 0.05 },
   flame:  { inf: 1.2, veh: 0.25, air: 0, bld: 0.9 },
   heavy:  { inf: 1.0, veh: 0.5, air: 0.5, bld: 0.3 },
-  rail:   { inf: 0.55, veh: 1.6, air: 0, bld: 0.5 },
+  rail:   { inf: 0.55, veh: 2, air: 0, bld: 0.5 },
   air:    { inf: 0, veh: 0, air: 1.7, bld: 0 },
 };
 
@@ -43,7 +43,7 @@ C.VS = {
 C.UNITS = {
   worker:  { name: 'Worker', cls: 'inf', hp: 45, speed: 2.5, r: .3, sight: 6, range: 0, dmg: 0, cd: 1, cost: { food: 50 }, time: 7, age: 1, from: 'hq', pop: 1, tip: 'Gathers and builds' },
   rifle:   { name: 'Rifleman', cls: 'inf', hp: 75, speed: 2.1, r: .34, sight: 8, range: 4.6, dmg: 9, cd: .7, wt: 'bullet', cost: { food: 55, steel: 15 }, time: 7, age: 1, from: 'barracks', pop: 1, tip: 'Beats rocket soldiers' },
-  rocket:  { name: 'Rocket soldier', cls: 'inf', hp: 70, speed: 1.9, r: .34, sight: 8, range: 6.6, dmg: 42, cd: 2, wt: 'rocket', shot: 11, cost: { food: 60, steel: 35 }, time: 9, age: 1, from: 'barracks', pop: 1, tip: 'Beats tanks and aircraft' },
+  rocket:  { name: 'Rocket soldier', cls: 'inf', hp: 85, speed: 1.9, r: .34, sight: 8, range: 6.6, dmg: 42, cd: 2, wt: 'rocket', shot: 11, cost: { food: 60, steel: 35 }, time: 9, age: 1, from: 'barracks', pop: 1, tip: 'Beats tanks and aircraft' },
   scout:   { name: 'Scout car', cls: 'veh', hp: 130, speed: 4.2, r: .62, sight: 11, range: 4.8, dmg: 9, cd: .5, wt: 'bullet', cost: { steel: 80, oil: 20 }, time: 9, age: 1, from: 'factory', pop: 1, turret: 1, tip: 'Fast, sees far' },
   tank:    { name: 'Tank', cls: 'veh', hp: 340, speed: 2.3, r: .78, sight: 8, range: 5.6, dmg: 38, cd: 1.6, wt: 'shell', shot: 18, splash: .5, cost: { steel: 130, oil: 60 }, time: 15, age: 2, from: 'factory', pop: 2, turret: 1, tip: 'Beats infantry' },
   artillery: { name: 'Artillery', cls: 'veh', hp: 140, speed: 1.7, r: .8, sight: 8, range: 11, min: 3, dmg: 60, cd: 4, wt: 'siege', shot: 9, arc: 1, splash: 1.5, cost: { steel: 140, oil: 50, tech: 40 }, time: 18, age: 2, from: 'factory', pop: 2, tip: 'Long range, wrecks buildings' },
@@ -67,7 +67,7 @@ C.UNITS = {
   titan:   { name: 'Titan', cls: 'veh', hp: 1500, speed: 1.35, r: 1.15, sight: 9, range: 7.5, dmg: 125, cd: 2.5, wt: 'shell', shot: 20, splash: 1.4, stomp: 30, turret: 1, max: 2, cost: { steel: 420, oil: 260, tech: 180 }, time: 45, age: 3, from: 'factory', pop: 6, tip: 'Giant walking robot. Tramples soldiers. Two at most' },
   fighter: { name: 'Fighter', cls: 'air', hp: 200, speed: 7.2, r: .8, sight: 10, range: 5, dmg: 60, cd: 1.6, wt: 'air', shot: 18, jet: 1, cost: { steel: 90, oil: 80 }, time: 14, age: 2, from: 'airfield', pop: 1, tip: 'Rules the sky. Cannot hit the ground' },
   medic:   { name: 'Medic', cls: 'inf', hp: 70, speed: 2.2, r: .34, sight: 7, range: 0, heal: 8, dmg: 0, cd: 1, cost: { food: 80, tech: 15 }, time: 10, age: 1, from: 'barracks', pop: 1, tip: 'Heals soldiers and workers nearby' },
-  hacker:  { name: 'Hacker', cls: 'inf', hp: 75, speed: 2.1, r: .34, sight: 9, range: 7.5, dmg: 45, cd: 4.4, wt: 'hack', cost: { food: 80, tech: 70 }, time: 12, age: 2, from: 'barracks', pop: 1, only: 'china', tip: 'Shuts vehicles down for 5 seconds' },
+  hacker:  { name: 'Hacker', cls: 'inf', hp: 75, speed: 2.1, r: .34, sight: 9, range: 7.5, dmg: 45, cd: 4.4, wt: 'hack', cost: { food: 80, tech: 70 }, time: 12, age: 2, from: 'barracks', pop: 1, only: 'china', tip: 'Freezes vehicles for 5 seconds. Bring friends to finish them' },
   drone:   { name: 'Drone', cls: 'air', hp: 60, speed: 4.6, r: .35, sight: 9, range: 4, dmg: 9, cd: .7, wt: 'bullet', cost: {}, time: 15, age: 2, from: 'none', pop: 0, only: 'usa', tip: 'Free from Drone Command' },
 };
 
@@ -112,9 +112,9 @@ C.MINE = { cost: 25, max: 40, dmg: 210, r: 1.5 };
 C.MATCH = {
   turret: [['rifle', 'scout'], ['artillery', 'jet', 'siege']], mg: [['rifle', 'grenadier', 'jump'], ['tank', 'artillery']], atgun: [['tank', 'exo', 'siege'], ['rifle', 'sniper', 'heli']], sam: [['heli', 'jet', 'bomber'], ['tank', 'artillery']], railt: [['tank', 'siege', 'exo'], ['artillery', 'jet']], bunker: [['rifle', 'grenadier'], ['artillery', 'flamer', 'jet']],
   worker: [[], ['rifle', 'scout', 'jet']], rifle: [['rocket', 'medic', 'jump'], ['tank', 'grenadier', 'exo']], rocket: [['tank', 'heli', 'exo'], ['rifle', 'sniper', 'flamer']], grenadier: [['rifle', 'shield'], ['sniper', 'tank', 'jet']], shield: [['rifle', 'turret'], ['flamer', 'grenadier', 'tank']], medic: [[], ['rifle', 'sniper']],
-  sniper: [['rocket', 'rail', 'grenadier'], ['jump', 'scout', 'tank']], flamer: [['shield', 'rifle', 'rocket'], ['sniper', 'tank']], engineer: [['tank'], ['rifle', 'sniper']], caller: [['turret', 'barracks'], ['scout', 'rifle', 'heli']], gunner: [['rifle', 'jump'], ['sniper', 'tank', 'artillery']], hacker: [['tank', 'siege'], ['rifle', 'sniper']],
+  sniper: [['rocket', 'rail', 'grenadier'], ['jump', 'scout', 'tank']], flamer: [['shield', 'rifle', 'rocket'], ['sniper', 'tank']], engineer: [['tank'], ['rifle', 'sniper']], caller: [['turret', 'barracks'], ['scout', 'rifle', 'heli']], gunner: [['rifle', 'jump'], ['sniper', 'tank', 'artillery']], hacker: [[], ['rifle', 'sniper']],
   jump: [['sniper', 'artillery', 'rail'], ['rifle', 'exo', 'tank']], rail: [['tank', 'siege', 'exo'], ['sniper', 'jump']], exo: [['rifle', 'grenadier', 'jump'], ['rocket', 'rail', 'tank']], scout: [['sniper', 'worker', 'caller'], ['tank', 'exo']], tank: [['rifle', 'scout', 'aa'], ['rocket', 'heli', 'rail']], artillery: [['turret', 'barracks'], ['jump', 'heli', 'jet']], aa: [['heli', 'fighter', 'jet'], ['tank', 'rocket']], siege: [['rifle', 'aa', 'turret'], ['rail', 'rocket', 'heli']],
-  hound: [['sniper', 'caller', 'artillery'], ['tank', 'exo', 'atgun']], titan: [['rifle', 'tank', 'exo'], ['rail', 'rocket', 'jet']], strider: [['rifle', 'grenadier', 'scout'], ['rocket', 'heli', 'atgun']],
+  hound: [['sniper', 'caller', 'artillery'], ['tank', 'rocket', 'atgun']], titan: [['rifle', 'tank', 'exo'], ['jet', 'bomber', 'atgun']], strider: [['rifle', 'grenadier', 'scout'], ['rocket', 'heli', 'atgun']],
   heli: [['tank', 'artillery'], ['aa', 'fighter', 'rocket']], fighter: [['heli', 'jet', 'bomber'], ['aa', 'rocket']], jet: [['turret', 'tank', 'grenadier'], ['fighter', 'aa']], bomber: [['turret', 'factory'], ['fighter', 'aa']],
 };
 C.AGES = { 1: 'Industrial', 2: 'Modern', 3: 'Future' };
@@ -129,6 +129,8 @@ C.RESEARCH = {
 };
 C.START = { food: 350, steel: 350, oil: 100, tech: 50 };
 C.CARRY = 10; C.GATHER_TIME = 6.5; C.SUPER_TIME = 180; C.PUSH = { small: 13, medium: 19, grow: .14 };  // minutes until the final push, then how much weaker buildings and guns get each minute
+// strongholds: flags on the map worth holding. r = how close to stand, time = seconds to take one, give = what each earns every second
+C.POST = { r: 4.2, time: 7, sight: 7, give: { food: .5, steel: .55, oil: .3, tech: .2 }, crumble: .003 };   // crumble: share of a headquarters lost each second of the final push to whoever holds more
 C.RUSH = { cost: 1.5, speed: 2 };
 C.TRADE = { give: 100, get: 60 };  // market: swap one resource for another
 C.NODE = { food: 3500, steel: 5000, oil: 3000, tech: 2000 };

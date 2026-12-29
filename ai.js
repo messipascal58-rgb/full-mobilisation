@@ -60,16 +60,19 @@ function AI(G, P) {
   want('factory', n('factory') + n('mega') < 3 && P.res.steel > 700);
   if (P.ai === 'hard' && P.age > 1 && P.res.steel > 420 && (M.lines | 0) < 2 && G.tick > (M.lineT || 0)) { const k = M.lines | 0, a = k ? 13 : 12, cx = Math.round(P.home.x + f * a), cy = Math.round(P.home.y - f * a); cmd({ t: 'line', type: k ? 'wire' : 'trap', x0: cx - 4, y0: cy - 4, x1: cx + 4, y1: cy + 4 }); M.lines = k + 1; M.lineT = G.tick + 600; }
   for (const b of mine) if (b.type === 'bunker' && b.done && (b.in || []).length < 3 && M.mode !== 'attack') { const g = army.filter(u => (u.type === 'rifle' || u.type === 'rocket') && u.o.t === 'idle').slice(0, 1).map(u => u.id); if (g.length) cmd({ t: 'enter', ids: g, id: b.id }); }
+  // save up for something big: the national heavy or a Titan
+  const nHave = t => me.filter(u => u.type === t).length + mine.reduce((s, b) => s + b.q.filter(q => q.type === t).length, 0);
+  if (P.age > 2 && (!goal || goal[0] === 'r' || goal[1] === 'silo') && (P.ai !== 'easy' || T > 1080)) { const big = (P.country === 'russia' ? ['siege', 'titan'] : P.country === 'usa' ? ['titan', 'bomber'] : ['titan']).filter(t => nHave(t) < (t === 'titan' ? 2 : 3) && !S.lockReason(G, p, 'u', t).match(/^Needs|Limit|full|most/)).sort((a, b) => nHave(a) - nHave(b))[0]; if (big) goal = ['u', big]; }
   let reserve = null;
-  if (goal) { const cost = goal[0] === 'b' ? BLDS[goal[1]].cost : RESEARCH[goal[1]].cost;
-    if (RES.every(k => (cost[k] || 0) <= P.res[k])) { if (goal[0] === 'r') cmd({ t: 'research', type: goal[1] }); else if (sites < (P.ai === 'hard' ? 3 : 2)) { const s = spot(goal[1]); if (s) cmd({ t: 'place', type: goal[1], x: s[0], y: s[1] }); } }
+  if (goal) { const cost = goal[0] === 'b' ? BLDS[goal[1]].cost : goal[0] === 'u' ? UNITS[goal[1]].cost : RESEARCH[goal[1]].cost;
+    if (RES.every(k => (cost[k] || 0) <= P.res[k])) { if (goal[0] === 'r') cmd({ t: 'research', type: goal[1] }); else if (goal[0] === 'u') { const m = S.makers(G, p, goal[1])[0]; if (m) cmd({ t: 'train', type: goal[1], id: m.id }); } else if (sites < (P.ai === 'hard' ? 3 : 2)) { const s = spot(goal[1]); if (s) cmd({ t: 'place', type: goal[1], x: s[0], y: s[1] }); } }
     else reserve = cost; }
 
   /* train an army that counters what we have seen */
   const F = M.foe, fv = (F.veh || 0) + 1, fi = (F.inf || 0) + 1, fa = F.air || 0, all = fv + fi + fa, have = t => me.filter(u => u.type === t).length + mine.reduce((s, b) => s + b.q.filter(q => q.type === t).length, 0);
   const late = P.age > 2 ? .5 : 1, W = { grenadier: .35 + fi / all * .4, shield: .3, sniper: .1 + fi / all * .35, flamer: .2 + fi / all * .4, engineer: P.ai === 'easy' ? 0 : have('tank') + have('exo') + have('siege') > 2 ? .15 : 0, caller: .16, gunner: .4 + fi / all * .4, jump: .4, rail: .25 + fv / all * .8, exo: .6 + fi / all * .8, fighter: fa ? .2 + fa / all * 1.6 : .03, rifle: (.9 + fi / all * .8) * late, rocket: .5 + fv / all * 1.4 + fa / all * 1.2, scout: .12, tank: 1.6 + fi / all, artillery: .5, aa: fa ? .3 + fa / all * 2.2 : .05, heli: .5 + fv / all * .5 - (F.air ? .1 : 0), jet: .5, bomber: .6, hound: .22, strider: P.ai === 'easy' ? .35 : .8, titan: P.ai === 'easy' ? .5 : 1.6, siege: 1.5, medic: P.ai === 'easy' ? 0 : have('rifle') + have('rocket') > 5 ? .22 : 0, hacker: .15 + fv / all * .5 };
   const under = foes.some(u => mine.some(b => hyp(b.cx - u.x, b.cy - u.y) < 12)), av = army.reduce((s, u) => s + val(u), 0);
-  const spare = k => P.res[k] - (reserve && !under && av > 350 + T * (P.ai === 'easy' ? .7 : 1.5) ? (reserve[k] || 0) : 0);
+  const spare = k => P.res[k] - (reserve && !under && av > (goal && (goal[0] === 'u' || goal[1] === 'age3') ? 300 + T * .5 : 350 + T * (P.ai === 'easy' ? .7 : 1.5)) ? (reserve[k] || 0) : 0);
   const opts = C.TRAIN_ORDER.filter(t => W[t] && (!UNITS[t].only || UNITS[t].only === P.country) && !S.lockReason(G, p, 'u', t) && RES.every(k => (UNITS[t].cost[k] || 0) <= spare(k)))
     .map(t => [(have(t) * UNITS[t].pop + .5) / W[t], t]).sort((a, b) => a[0] - b[0]);
   const pops = army.reduce((s, u) => s + UNITS[u.type].pop, 0) + mine.reduce((s, b) => s + b.q.reduce((n, q) => n + (q.type === 'worker' ? 0 : UNITS[q.type].pop), 0), 0), room = L.cap ? L.cap[0] + L.cap[1] * T / 60 : 999;   // gentler levels hold a smaller army
@@ -104,7 +107,13 @@ function AI(G, P) {
     let threat = null, td = 1e9, tv = 0; for (const u of foes) { if (!UNITS[u.type].range) continue; for (const b of mine) { if (hyp(b.cx - H.x, b.cy - H.y) > 21 && T > 420) continue; const d = hyp(b.cx - u.x, b.cy - u.y); if (d < 13) { tv += val(u); if (d < td) { td = d; threat = u; } break; } } }
     if (threat) { const near = army.filter(u => hyp(u.x - threat.x, u.y - threat.y) < (M.mode === 'attack' ? 30 : 99)); const go = near.filter(u => !u.tgt && u.o.t !== 'attack').map(u => u.id); if (go.length) cmd({ t: 'amove', ids: go, x: threat.x, y: threat.y }); if (M.mode !== 'attack') return; }
     const small = G.hi - G.lo < 90, late = T > (small ? 720 : 960), need = Math.min(late ? Math.max(1, 34 - (T - (small ? 720 : 960)) / 18) : small ? 34 : 60, L.cap ? (L.cap[0] + L.cap[1] * T / 60) * .8 : 99, L.wave + M.wave * L.grow);
-    if (M.mode === 'mass') { const far = army.filter(u => u.o.t === 'idle' && hyp(u.x - home.x, u.y - home.y) > 8).map(u => u.id); if (far.length) cmd({ t: 'move', ids: far, x: home.x, y: home.y });
+    /* send a small party to take strongholds */
+    let sq = (M.sq || []).map(i => G.byId.get(i)).filter(Boolean); if (M.mode === 'mass' && T > (P.ai === 'easy' ? 330 : P.ai === 'medium' ? 200 : 140) && G.tick > (M.sqT || 0)) {
+      const s = G.posts.filter(s => s.own !== p).map(s => [hyp(s.x - H.x, s.y - H.y) + (s.own >= 0 ? 8 : 0) + foes.filter(u => UNITS[u.type].range && hyp(u.x - s.x, u.y - s.y) < 9).length * 5, s]).sort((a, b) => a[0] - b[0])[0];
+      if (s) { const want = S.pushed(G) > 0 ? 18 : Math.min(10, 3 + T / 150), pop = L => L.reduce((n, u) => n + UNITS[u.type].pop, 0), t = s[1]; if (pop(sq) < want * .5) { for (const u of army.filter(u => UNITS[u.type].range && u.cls !== 'air' && u.o.t === 'idle' && !sq.includes(u) && !UNITS[u.type].min).sort((a, b) => hyp(a.x - t.x, a.y - t.y) - hyp(b.x - t.x, b.y - t.y))) { if (pop(sq) >= want) break; sq.push(u); } if (pop(sq) < want * .5) { sq = []; M.sqT = G.tick + 150; } }
+        const go = sq.filter(u => u.o.t !== 'amove' && !u.tgt && hyp(u.x - t.x, u.y - t.y) > 2.6).map(u => u.id); if (go.length) cmd({ t: 'amove', ids: go, x: t.x, y: t.y }); } else sq = []; } else if (M.mode !== 'mass') sq = [];
+    M.sq = sq.map(u => u.id);
+    if (M.mode === 'mass') { const far = army.filter(u => u.o.t === 'idle' && !M.sq.includes(u.id) && hyp(u.x - home.x, u.y - home.y) > 8).map(u => u.id); if (far.length) cmd({ t: 'move', ids: far, x: home.x, y: home.y });
       if ((cnt >= need || P.pop > S.popCap(P) * .88) && G.tick > M.next) { M.mode = 'attack'; M.start = av; M.wave++; M.t0 = G.tick; } else return; }
     if (M.mode === 'attack') {
       let cx = 0, cy = 0; army.forEach(u => { cx += u.x; cy += u.y; }); cx /= army.length; cy /= army.length;

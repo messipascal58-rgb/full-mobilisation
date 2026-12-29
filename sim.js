@@ -57,8 +57,24 @@ function create(opt) {
     for (let i = 0; i < 6; i++) { const u = addUnit(G, p, 'worker', hq.cx + (p ? -1 : 1) * (i - 2.5) * .8, hq.cy + (p ? 3 : -3)); autoGather(G, u, ['food', 'steel', 'food', 'steel', 'food', 'oil'][i]); }
     addUnit(G, p, 'rifle', hq.cx + (p ? -3 : 3), hq.cy + (p ? 2 : -2)); addUnit(G, p, 'rifle', hq.cx + (p ? -4 : 4), hq.cy + (p ? 2 : -2));
   });
-  tally(G); vision(G);
+  G.posts = findPosts(G); tally(G); vision(G);
   return G;
+}
+/* strongholds: one in the middle when there is room, and a mirrored pair out on the flanks */
+function findPosts(G) {
+  const mid = N / 2, sz = MAP.hi - MAP.lo, [A, B] = G.players.map(P => P.home), L = [];
+  const open = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (i * i + j * j > r * r + 1) continue; const c = cellOf(x + i, y + j), t = G.ter[c]; if (x + i < MAP.lo + 2 || y + j < MAP.lo + 2 || x + i > MAP.hi - 2 || y + j > MAP.hi - 2 || G.occ[c] || t !== GROUND && t !== RUIN && t !== BRIDGE) return false; } return true; };
+  if (open(mid, mid, 2)) L.push([mid, mid]);
+  const side = (ax, ay) => { let best = null, bs = 1e9; for (let y = Math.ceil(MAP.lo) + 3; y < MAP.hi - 3; y++) for (let x = Math.ceil(MAP.lo) + 3; x < MAP.hi - 3; x++) { const X = x + .5, Y = y + .5, a = hyp(X - A.x, Y - A.y), b = hyp(X - B.x, Y - B.y), s = hyp(X - ax, Y - ay) + Math.abs(a - b) * .8; if (s >= bs || L.some(p => hyp(p[0] - X, p[1] - Y) < 14) || hyp(X - mid, Y - mid) < 9 || !open(X, Y, 2) || G.nodes.some(n => hyp(n.cx - X, n.cy - Y) < 3.6)) continue; bs = s; best = [X, Y]; } if (best) { L.push(best); L.push([N - best[0], N - best[1]]); } };
+  side(MAP.lo + sz * .24, MAP.lo + sz * .24); if (L.length < 3) side(MAP.lo + sz * .38, MAP.lo + sz * .38);
+  return L.map(([x, y]) => ({ x, y, own: -1, by: -1, prog: 0 }));
+}
+const postLead = G => G.posts.reduce((n, s) => n + (s.own === 0 ? 1 : s.own === 1 ? -1 : 0), 0);
+function stepPosts(G) {
+  const Q = C.POST; if (pushed(G) > 0 && G.tick % 10 === 0) { const d = postLead(G); if (!d && pushed(G) > 7) for (const b of G.blds) if (b.type === 'hq') { b.hp -= b.max * Q.crumble * .6; b.hitT = G.tick; } if (d) { const b = G.blds.find(b => b.type === 'hq' && b.p === (d > 0 ? 1 : 0)); if (b) { b.hp -= b.max * Q.crumble * (1 + .5 * (Math.abs(d) - 1)); b.hitT = G.tick; } } }
+  for (const s of G.posts) { if (G.tick % 5 === 0) { const n = [0, 0]; for (const u of G.units) if (u.hp > 0 && u.cls !== 'air' && UNITS[u.type].range && hyp(u.x - s.x, u.y - s.y) < Q.r) n[u.p]++;
+      const w = n[0] && !n[1] ? 0 : n[1] && !n[0] ? 1 : -1; if (n[0] && n[1]) { /* fighting over it: nothing moves */ } else if (w < 0 || w === s.own) s.prog = Math.max(0, s.prog - .5 / Q.time); else { if (s.by !== w) { s.by = w; s.prog = 0; } s.prog += .5 / Q.time; if (s.prog >= 1) { const was = s.own; s.own = w; s.prog = 0; s.by = -1; G.ev.push({ t: 'post', p: w, was, x: s.x, y: s.y }); } } }
+    if (s.own >= 0 && G.tick % 10 === 0) { const P = G.players[s.own]; for (const k in Q.give) { P.res[k] += Q.give[k]; P.stats.gathered += Q.give[k]; } } }
 }
 function addNode(G, kind, x, y) {
   const n = { id: G.nid++, k: 'n', kind, x, y, s: 2, cx: x + 1, cy: y + 1, amt: C.NODE[kind], max: C.NODE[kind] };
@@ -227,8 +243,8 @@ function makers(G, p, type) { const f = UNITS[type].from; return G.blds.filter(b
 function canPlace(G, p, type, x, y) {
   const d = BLDS[type], P = G.players[p]; if (x < 1 || y < 1 || x + d.size > N - 1 || y + d.size > N - 1) return false;
   for (let j = 0; j < d.size; j++) for (let i = 0; i < d.size; i++) { const c = (y + j) * N + x + i; if (G.ter[c] !== GROUND || G.occ[c] || !P.exp[c]) return false; }
+  const cx = x + d.size / 2, cy = y + d.size / 2; if (G.posts.some(s => hyp(s.x - cx, s.y - cy) < 1.4 + d.size / 2)) return false;
   if (type === 'depot') return true;
-  const cx = x + d.size / 2, cy = y + d.size / 2;
   return G.blds.some(b => b.p === p && !BLDS[b.type].line && !BLDS[b.type].mines && hyp(b.cx - cx, b.cy - cy) < 13);
 }
 function cmd(G, p, c) { G.queue.push([p, c]); }
@@ -486,7 +502,7 @@ function stepUnit(G, u) {
   if (o.t === 'shelter') { const h = G.blds.find(b => b.p === u.p && b.type === 'hq'); if (!h || G.tick > o.end) { autoGather(G, u, u.lastRes); return; } o.safe = edge(u, h) < 1.3; if (!o.safe) goTo(G, u, h.cx, h.cy, h, .1); return; }
   if (u.type === 'worker' && o.t === 'idle' && (G.tick + u.id) % 10 === 0) { const b = G.blds.find(b => b.p === u.p && (!b.done || b.hp < b.max * .98) && G.tick - (b.hitT || -99) > 50 && hyp(b.cx - u.x, b.cy - u.y) < 12); if (b) { setOrder(u, { t: 'build', id: b.id }); return; } } // idle workers fix what is near
   if (o.t === 'capture') return stepCapture(G, u);
-  if (o.t === 'hold') { if ((G.tick + u.id) % 4 === 0) { const a = acquire(G, u.x, u.y, u.p, d, d.range, u); u.tgt = a ? a.id : 0; e = a; } if (e && distTo(u, e) <= d.range && !(d.min && distTo(u, e) < d.min)) engage(G, u, e, 0); return; }
+  if (o.t === 'hold') { if (!d.range) return; if ((G.tick + u.id) % 4 === 0) { const a = acquire(G, u.x, u.y, u.p, d, d.range, u); u.tgt = a ? a.id : 0; e = a; } if (e && distTo(u, e) <= d.range && !(d.min && distTo(u, e) < d.min)) engage(G, u, e, 0); return; }
   if (d.range && (o.t === 'idle' || o.t === 'amove' || o.t === 'patrol')) {
     if ((G.tick + u.id) % 4 === 0 && !(u.pass)) { const a = acquire(G, u.x, u.y, u.p, d, Math.max(d.range, d.sight) + (o.t !== 'idle' ? .5 : 0), u); u.tgt = a ? a.id : 0; e = a; }
     if (e) { u.idleT = 0; return engage(G, u, e, o.t === 'idle' ? 9 : 0); }
@@ -548,6 +564,7 @@ function vision(G) {
   const see = (p, x, y, r) => { const V = G.players[p].vis, E = G.players[p].exp, r2 = r * r; for (let j = Math.max(0, Math.ceil(y - r)); j <= Math.min(N - 1, y + r); j++) { const w = Math.sqrt(Math.max(0, r2 - (j + .5 - y) ** 2)); const a = Math.max(0, Math.round(x - w)), b = Math.min(N, Math.round(x + w)); V.fill(1, j * N + a, j * N + b); E.fill(1, j * N + a, j * N + b); } };
   for (const u of G.units) see(u.p, u.x, u.y, UNITS[u.type].sight + (G.hill[cellOf(u.x, u.y)] ? 2 : 0));
   for (const b of G.blds) see(b.p, b.cx, b.cy, b.done ? BLDS[b.type].sight + b.s / 2 + (b.type === 'tower' ? 2 * fortLv(G.players[b.p]) : 0) : 3);
+  for (const s of G.posts || []) if (s.own >= 0) see(s.own, s.x, s.y, C.POST.sight);
   for (const P of G.players) if (P.spy && P.spy.until > G.tick) see(P.id, P.spy.x, P.spy.y, 10);
   for (const b of G.blds) for (let p = 0; p < 2; p++) if (!b.seen[p] && visB(G, p, b)) b.seen[p] = true;
   for (const u of G.units) if (UNITS[u.type].stealth && u.rev < G.tick + 6) { // stealth is broken near defences
@@ -582,7 +599,7 @@ function step(G) {
   for (const u of G.units) { if (u.cls === 'air' || UNITS[u.type].jump) continue; const c = cellOf(u.x, u.y), k = G.occ[c]; if (k < 6 || (k & 1) === u.p) continue; if (u.cls === 'veh') { const b = G.byId.get(G.occId[c]); if (b) b.hp -= b.max * .12; } else if (k < 8) { u.slow = G.tick + 4; if (G.tick % 5 === 0) hurt(G, u, 2.5, { p: 1 - u.p, hp: 0 }); } }
   for (const b of G.blds) stepBld(G, b);
   if (G.shots.length) { const keep = []; for (const s of G.shots) if (s.at <= G.tick) land(G, s); else keep.push(s); G.shots = keep; }
-  stepMines(G);
+  stepMines(G); stepPosts(G);
   for (const b of G.blds) if (b.cap && G.tick - b.capT > 20) b.cap = 0;
   if (G.strikes.length) { const keep = []; for (const s of G.strikes) { if (s.at > G.tick) { keep.push(s); continue; }
       G.ev.push({ t: 'strike', k: s.k, x: s.x, y: s.y, r: s.r });
@@ -610,16 +627,16 @@ const pack = a => { let s = '', c = a[0], n = 0; for (const v of a) { if (v === 
 const unpack = (s, a) => { let i = 0; for (const q of s.split(',')) { const [v, n] = q.split(':'); a.fill(+v, i, i += +n); } return a; };
 function save(G) {
   const P = G.players.map(p => ({ ...p, c: undefined, vis: undefined, exp: pack(p.exp), mem: { ...p.mem, depotAt: undefined } }));
-  return JSON.stringify({ map: G.map, tick: G.tick, rs: G.rs, nid: G.nid, players: P, units: G.units, blds: G.blds, nodes: G.nodes, shots: G.shots, strikes: G.strikes, queue: G.queue, mines: G.mines, burnt: G.burnt, heat: G.heat });
+  return JSON.stringify({ map: G.map, tick: G.tick, rs: G.rs, nid: G.nid, players: P, units: G.units, blds: G.blds, nodes: G.nodes, shots: G.shots, strikes: G.strikes, queue: G.queue, mines: G.mines, burnt: G.burnt, heat: G.heat, posts: G.posts });
 }
 function load(text) {
   const o = typeof text === 'string' ? JSON.parse(text) : text, G = create({ seed: 1, map: o.map, players: o.players.map(p => ({ country: p.country, ai: p.ai })) });
   G.players = o.players.map(p => ({ ...p, up: { train: 0, forts: 0, ...p.up }, c: COUNTRIES[p.country], vis: new Uint8Array(N * N), exp: unpack(p.exp, new Uint8Array(N * N)) }));
-  for (const k of ['tick', 'rs', 'nid', 'units', 'blds', 'nodes', 'shots', 'strikes', 'queue']) G[k] = o[k]; G.mines = o.mines || []; G.burnt = o.burnt || []; G.heat = o.heat || {}; for (const c of G.burnt) G.ter[c] = GROUND;
+  for (const k of ['tick', 'rs', 'nid', 'units', 'blds', 'nodes', 'shots', 'strikes', 'queue']) G[k] = o[k]; if (o.posts) G.posts = o.posts; G.mines = o.mines || []; G.burnt = o.burnt || []; G.heat = o.heat || {}; for (const c of G.burnt) G.ter[c] = GROUND;
   G.byId = new Map(); G.occ.fill(0); G.occId.fill(0); G.fields.clear(); G.ev = [];
   for (const e of [...G.units, ...G.blds, ...G.nodes]) G.byId.set(e.id, e); for (const n of G.nodes) mark(G, n, 1); for (const b of G.blds) mark(G, b, OCC[b.type] ? OCC[b.type] + b.p : 1);
   tally(G); vision(G); return G;
 }
-const API = { popCap, fortLv, pushAt, lineCells, mineSeen, shielded, odds, save, load, explored, create, step, cmd, canPlace, lockReason, canSee, makers, findNode, nearDrop, nearestFree, cellOf, hillAt, riverD, useMap, get MAP() { return MAP; }, stealthy, visB, distTo, edge, mir, rnd, nodeCrowd, TER: { GROUND, WATER, BRIDGE, FOREST, RUIN, CRAG, FORD, OUT }, exec, researchCost };
+const API = { postLead, pushed, popCap, fortLv, pushAt, lineCells, mineSeen, shielded, odds, save, load, explored, create, step, cmd, canPlace, lockReason, canSee, makers, findNode, nearDrop, nearestFree, cellOf, hillAt, riverD, useMap, get MAP() { return MAP; }, stealthy, visB, distTo, edge, mir, rnd, nodeCrowd, TER: { GROUND, WATER, BRIDGE, FOREST, RUIN, CRAG, FORD, OUT }, exec, researchCost };
 root.SIM = API; if (typeof module !== 'undefined') module.exports = API;
 })(typeof self !== 'undefined' ? self : globalThis);
