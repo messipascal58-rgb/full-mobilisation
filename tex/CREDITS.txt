@@ -11,3 +11,8 @@ Photo materials from ambientCG.com, CC0: Ground037, Ground054, Ground103, Concre
 Sky photo from polyhaven.com, CC0: Kloppenheim 06 (Pure Sky). Resized and recoloured.
 
 Everything else was made for the game.
+
+Tank (Russia): "Low Poly T-72 Tank - Game Ready" by Mr. The Rich, CC BY 4.0. Recoloured and split into parts.
+https://sketchfab.com/3d-models/low-poly-t-72-tank-game-ready-8c9d0d6640a244e39082cd9fdf565cef
+Tank (China): "Type 99 MBT" by philano, CC BY 4.0. Simplified, recoloured and split into parts.
+https://sketchfab.com/3d-models/type-99-mbt-7075c92c5ef1408497f1530703ff2942
